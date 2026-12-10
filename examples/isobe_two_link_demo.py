@@ -8,7 +8,7 @@ from parallel_inverse_dynamics.fem import (
     BeamElement, BeamSection, BeamTrajectoryAssembly, revolute_nodal_jacobian, solve_isobe_trajectory,
 )
 
-from parallel_inverse_dynamics.time_grid import DEFAULT_DT_S, make_time_grid
+from parallel_inverse_dynamics.motion_planning import DEFAULT_DT_S, make_time_grid
 
 
 def demo(dt_s=DEFAULT_DT_S):

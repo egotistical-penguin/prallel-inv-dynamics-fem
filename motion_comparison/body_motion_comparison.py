@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 
 from ..fem.choreonoid_fem_model import BodyFEMResult, ChoreonoidFEM
-from ..rigid_inverse_dynamics import inverse_dynamics
+from ..motion_planning import JointTrajectory, plan_joint_trajectory
+from ..rigid_dynamics import inverse_dynamics
 from .beam_section_config import read_beam_config
-from .joint_trajectory import JointTrajectory, plan_joint_trajectory
 
 
 @dataclass(frozen=True)

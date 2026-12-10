@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..rigid_link_model import _array
+from ..rigid_dynamics.rigid_link_model import _array
 from .flexible_beam_solver import newmark_acceleration
 from .nodal_inverse_dynamics import project_nodal_effort
 

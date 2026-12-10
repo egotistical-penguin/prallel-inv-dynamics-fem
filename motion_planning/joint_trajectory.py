@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..time_grid import DEFAULT_DT_S, make_time_grid
+from .time_grid import DEFAULT_DT_S, make_time_grid
 
 
 @dataclass(frozen=True)

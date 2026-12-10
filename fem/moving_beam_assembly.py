@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from ..rigid_link_model import _array, _skew
+from ..rigid_dynamics.rigid_link_model import _array, _skew
 from .beam_element import _beam_frame, beam_matrices
 from .isobe_trajectory_solver import IsobeAssembly
 

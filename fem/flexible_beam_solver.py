@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 
-from ..rigid_link_model import _array
+from ..rigid_dynamics.rigid_link_model import _array
 from .beam_element import BeamSection, _beam_frame, beam_matrices
 
 

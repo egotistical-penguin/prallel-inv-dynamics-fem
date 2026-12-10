@@ -13,7 +13,7 @@ def main():
     if not __package__:
         # Choreonoid から直接開いた場合も、リポジトリの親から読み込む。
         sys.path.insert(0, str(script.parents[3]))
-    from parallel_inverse_dynamics.choreonoid.flexible_replay import FlexibleBodyReplay
+    from parallel_inverse_dynamics.motion_comparison.flexible_replay import FlexibleBodyReplay
 
     directory = Path(os.environ.get('MG996R_ARM_DATA', script.parent / 'results'))
     path = directory / 'mg996r_choreonoid_replay.npz'

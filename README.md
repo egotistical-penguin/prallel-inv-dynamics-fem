@@ -52,7 +52,7 @@ Choreonoid は起動時に0秒を表示します。タイムバーで姿勢を�
 ```python
 from pathlib import Path
 
-from parallel_inverse_dynamics.choreonoid import compare_body_motion
+from parallel_inverse_dynamics.motion_comparison import compare_body_motion
 
 example = Path("parallel_inverse_dynamics/examples/mg996r")
 run = compare_body_motion(
@@ -64,7 +64,7 @@ print(run.model.joint_names)
 print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 ```
 
-各結果の `tau` は時刻 × 関節の順です。時刻と目標の関節状態は `run.trajectory`、世界座標系の手先弾性変位 [m] は `run.tip_displacement` で参照できます。保存する場合は `choreonoid.comparison_output` の `save_torque_csv()`、`save_replay_data()`、`plot_joint_torques()` に `run` と保存先を渡します。
+各結果の `tau` は時刻 × 関節の順です。時刻と目標の関節状態は `run.trajectory`、世界座標系の手先弾性変位 [m] は `run.tip_displacement` で参照できます。保存する場合は `motion_comparison.comparison_output` の `save_torque_csv()`、`save_replay_data()`、`plot_joint_torques()` に `run` と保存先を渡します。
 
 ### 自分の Body や軌道で計算する
 
@@ -78,32 +78,39 @@ print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 
 ## ファイルの役割
 
-`fem/` は有限要素計算、`choreonoid/` は Body を使った計算と再生、`examples/` はその実行例です。
+- `fem/` ははり要素の組み立てと有限要素逆動力学です。
+- `rigid_dynamics/` は剛体リンクモデルと Newton–Euler 逆動力学です。
+- `motion_planning/` は目標軌道と時刻列の生成です。
+- `motion_comparison/` は同じ軌道での剛体・柔軟の比較と、結果の保存・再生です。
+- `examples/` はその実行例です。
 
 | ファイル | 役割 |
 | --- | --- |
-| `__init__.py` / `fem/__init__.py` | 剛体 API / FEM API の公開窓口。 |
-| `time_grid.py` | 動作時間と時間刻みから、終点を含む時刻列を作る。 |
-| `rigid_link_model.py` | 剛体リンク、慣性、ツリー構造の定義と検査。 |
-| `choreonoid/__init__.py` | Body と設定から計算する API の公開窓口。 |
-| `choreonoid/joint_trajectory.py` | 手先の直線軌道から関節変位・速度・加速度を計画。 |
-| `choreonoid/flexible_replay.py` | 保存した剛体姿勢と FEM 中心線を Choreonoid で再生。 |
-| `choreonoid_body_adapter.py` | Choreonoid Body を剛体計算用のモデルに変換。 |
-| `rigid_inverse_dynamics.py` | 剛体の Newton–Euler 逆動力学。 |
-| `choreonoid/body_motion_comparison.py` | Body と設定を読み、同一軌道の剛体・柔軟トルクを比較。 |
-| `choreonoid/beam_section_config.py` | 材質・断面の JSON を、リンク別のはり設定に変換。 |
-| `choreonoid/comparison_output.py` | 比較結果を CSV、再生用 NPZ、グラフに保存。 |
-| `fem/choreonoid_fem_model.py` | Body の接続・取付位置からはりメッシュを作り、剛体・柔軟条件を比較。 |
+| `__init__.py` | 剛体計算用の公開 API。 |
+| `fem/__init__.py` | FEM の公開 API。 |
 | `fem/beam_element.py` | はりの断面、形状関数、要素質量・剛性行列。 |
-| `fem/moving_beam_assembly.py` | 時刻ごとの要素座標で質量・剛性・減衰・内力を組み立てる。 |
-| `fem/isobe_trajectory_solver.py` | Newmark 法で変形増分を解き、合成軌道と節点力を求める。 |
-| `fem/nodal_inverse_dynamics.py` | 目標運動の運動学、節点ヤコビアン、トルクへの換算。 |
+| `fem/choreonoid_fem_model.py` | Body の接続・取付位置からはりメッシュを作り、剛体・柔軟条件を比較。 |
 | `fem/flexible_beam_solver.py` | 固定参照配置のはり組み立てと弾性計算。 |
-| `examples/isobe_two_link_demo.py` | Body に依存しない2リンクの小さな実行例。 |
+| `fem/isobe_trajectory_solver.py` | Newmark 法で変形増分を解き、合成軌道と節点力を求める。 |
+| `fem/moving_beam_assembly.py` | 時刻ごとの要素座標で質量・剛性・減衰・内力を組み立てる。 |
+| `fem/nodal_inverse_dynamics.py` | 目標運動の運動学、節点ヤコビアン、トルクへの換算。 |
+| `rigid_dynamics/__init__.py` | 剛体モデルと剛体計算の公開 API。 |
+| `rigid_dynamics/choreonoid_body_adapter.py` | Choreonoid Body を剛体計算用のモデルに変換。 |
+| `rigid_dynamics/rigid_inverse_dynamics.py` | 剛体の Newton–Euler 逆動力学。 |
+| `rigid_dynamics/rigid_link_model.py` | 剛体リンク、慣性、ツリー構造の定義と検査。 |
+| `motion_planning/__init__.py` | 軌道と時刻列の公開 API。 |
+| `motion_planning/joint_trajectory.py` | 手先の目標座標から関節変位・速度・加速度を計画。 |
+| `motion_planning/time_grid.py` | 動作時間と時間刻みから、終点を含む時刻列を作る。 |
+| `motion_comparison/__init__.py` | Body と設定から計算する API の公開窓口。 |
+| `motion_comparison/beam_section_config.py` | 材質・断面の JSON を、リンク別のはり設定に変換。 |
+| `motion_comparison/body_motion_comparison.py` | Body と設定を読み、同一軌道の剛体・柔軟トルクを比較。 |
+| `motion_comparison/comparison_output.py` | 比較結果を CSV、再生用 NPZ、グラフに保存。 |
+| `motion_comparison/flexible_replay.py` | 保存した剛体姿勢と FEM 中心線を Choreonoid で再生。 |
 | `MG996R_Tabletop_5DOF.body` | 卓上アームの形状、関節、部品の質量・慣性。 |
+| `compare_joint_torques.py` | MG996R の入力を選び、比較計算と保存を呼び出す。 |
+| `examples/isobe_two_link_demo.py` | Body に依存しない2リンクの小さな実行例。 |
 | `link_materials_and_sections.json` | リンク別に指定する材質、角パイプ断面と減衰。 |
 | `mg996r_trajectory.json` | 手先の目標座標、関節の開始角、動作時間、加減速時間。 |
-| `compare_joint_torques.py` | MG996R の入力を選び、比較計算と保存を呼び出す。 |
 | `replay_in_choreonoid.py` | MG996R の再生データを開き、カメラを設定する。 |
 
 ## 参考文献

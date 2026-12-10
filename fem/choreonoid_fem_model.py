@@ -5,9 +5,9 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import ArrayLike
 
-from ..choreonoid_body_adapter import from_choreonoid_body
-from ..rigid_link_model import _array, _skew
-from ..rigid_inverse_dynamics import _broadcast, _matvec, _transpose
+from ..rigid_dynamics import from_choreonoid_body
+from ..rigid_dynamics.rigid_link_model import _array, _skew
+from ..rigid_dynamics.rigid_inverse_dynamics import _broadcast, _matvec, _transpose
 from .beam_element import BeamSection
 from .flexible_beam_solver import BeamElement
 from .nodal_inverse_dynamics import _world_kinematics
