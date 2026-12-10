@@ -1,4 +1,4 @@
-"""Rigid-link geometry and compiled tree topology."""
+"""剛体リンクとツリー構造を表すモデル。"""
 
 from dataclasses import dataclass
 from typing import Iterable
@@ -9,19 +9,19 @@ from numpy.typing import ArrayLike
 
 @dataclass(frozen=True)
 class Link:
-    """Rigid link and its parent joint.
+    """剛体リンクと親リンクにつながる関節。
 
     Attributes:
-        name: Unique link name.
-        parent: Parent link index, or -1 for the root.
-        mass: Link mass in kilograms.
-        com: Center of mass in link axes, measured from the link origin.
-        inertia: Inertia tensor about the center of mass, in link axes.
-        joint: Joint type, either fixed, revolute, or prismatic.
-        axis: Joint axis in link coordinates.
-        translation: Zero-position link origin in parent coordinates.
-        rotation: Zero-position rotation from link axes to parent axes.
-        armature: Joint-side equivalent rotor inertia.
+        name: 一意なリンク名。
+        parent: 親リンクの添字。根リンクは -1。
+        mass: リンクの質量 [kg]。
+        com: リンク原点から重心までのベクトル。リンク座標系で表す。
+        inertia: 重心まわりの慣性テンソル。リンク座標系で表す。
+        joint: 関節の種類。``fixed``、``revolute``、``prismatic`` のいずれか。
+        axis: リンク座標系における関節軸。
+        translation: 関節変位ゼロでのリンク原点。親リンク座標系で表す。
+        rotation: 変位ゼロでリンク座標系から親リンク座標系へ移す回転。
+        armature: 関節側に換算したローター慣性。
     """
 
     name: str
@@ -91,13 +91,13 @@ def _doubling_rounds(parents):
 
 
 class Model:
-    """Compiled rooted tree with input-order links and joints.
+    """リンクと関節を入力順に並べた、根付きツリーの計算モデル。
 
     Args:
-        links: Link definitions forming a single connected tree.
+        links: 単一の連結ツリーを構成するリンク定義。
 
     Raises:
-        ValueError: The topology, joint, or inertial properties are invalid.
+        ValueError: 接続、関節、または慣性の設定が不正。
     """
 
     def __init__(self, links: Iterable[Link]):
@@ -178,20 +178,20 @@ class Model:
 
     @property
     def link_names(self) -> tuple[str, ...]:
-        """Names in the model's link order."""
+        """モデルのリンク順に並んだ名前。"""
         return self._names
 
     @property
     def joint_names(self) -> tuple[str, ...]:
-        """Names of links with a joint coordinate, in joint order."""
+        """関節座標を持つリンクの名前。関節順に並ぶ。"""
         return tuple(self._names[index] for index in self._joints)
 
     @property
     def nlinks(self) -> int:
-        """Number of links, including the root and fixed links."""
+        """根リンクと固定リンクを含むリンク数。"""
         return len(self._names)
 
     @property
     def ndof(self) -> int:
-        """Number of revolute and prismatic joint coordinates."""
+        """回転関節と直動関節の座標数。"""
         return self._joints.size

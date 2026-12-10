@@ -1,4 +1,4 @@
-"""FEM nodal loads and virtual-work projection for prescribed link motion."""
+"""目標リンク運動に対する節点力と仮想仕事による関節トルク換算。"""
 
 from dataclasses import dataclass
 
@@ -12,13 +12,13 @@ from .beam import BeamSection, _interpolation, _XI
 
 @dataclass(frozen=True)
 class BeamLink:
-    """Beam geometry attached to a rigid link's reference frame.
+    """剛体リンクの参照座標系に取り付けるはり形状。
 
     Attributes:
-        length: Beam length along local +x.
-        section: Section and material properties.
-        rotation: Rotation from beam axes to link axes.
-        origin: Position of the beam start in link axes.
+        length: はりの局所 +x に沿った長さ [m]。
+        section: 断面と材料の物性。
+        rotation: はり座標系からリンク座標系へ移す回転。
+        origin: はりの始点位置。リンク座標系で表す。
     """
 
     length: float
@@ -29,13 +29,13 @@ class BeamLink:
 
 @dataclass(frozen=True)
 class FEMResult:
-    """Nodal loads and generalized efforts for prescribed link motion.
+    """目標リンク運動に対する節点力と一般化力。
 
     Attributes:
-        tau: Joint efforts in model joint order.
-        base_wrench: [moment, force] at the base origin, in base axes.
-        beam_nodal_forces: Equivalent nodal [force, moment] in world axes.
-        beam_node_positions: Positions of the two endpoints of each beam.
+        tau: モデルの関節順に並ぶ駆動トルクまたは力。
+        base_wrench: 基底原点の [モーメント, 力]。基底座標系で表す。
+        beam_nodal_forces: 世界座標系における等価節点 [力, モーメント]。
+        beam_node_positions: 各はりの両端の位置。
     """
 
     tau: np.ndarray
@@ -45,14 +45,14 @@ class FEMResult:
 
 
 def project_nodal_effort(nodal_forces, jacobian):
-    """Apply virtual work to obtain joint efforts from nodal loads.
+    """仮想仕事の関係を用いて節点力から関節駆動力を求める。
 
     Args:
-        nodal_forces: Nodal [force, moment] with shape (..., nodes, 6).
-        jacobian: Nodal [linear, angular] Jacobian with shape (..., nodes, 6, dof).
+        nodal_forces: 節点 [力, モーメント]。形状は (..., nodes, 6)。
+        jacobian: 節点の [並進, 回転] ヤコビアン。形状は (..., nodes, 6, dof)。
 
     Returns:
-        Generalized efforts with shape (..., dof).
+        形状 (..., dof) の一般化力。
     """
     forces = np.asarray(nodal_forces)
     jacobian = np.asarray(jacobian)
@@ -63,16 +63,16 @@ def project_nodal_effort(nodal_forces, jacobian):
 
 
 def revolute_nodal_jacobian(positions, joint_nodes, axes, influences):
-    """Build a nodal velocity Jacobian for a set of revolute axes.
+    """回転関節軸から節点の速度ヤコビアンを組み立てる。
 
     Args:
-        positions: World node positions with shape (..., nodes, 3).
-        joint_nodes: Node index at each joint origin.
-        axes: Revolute axes expressed in world coordinates.
-        influences: Boolean (nodes, joints) incidence array.
+        positions: 世界座標系の節点位置。形状は (..., nodes, 3)。
+        joint_nodes: 各関節の原点に対応する節点番号。
+        axes: 世界座標系で表した回転関節軸。
+        influences: 関節が各節点に作用するかを表す真偽配列 (nodes, joints)。
 
     Returns:
-        World nodal Jacobian with linear components before angular components.
+        世界座標系における節点ヤコビアン。並進成分、回転成分の順。
     """
     positions = np.asarray(positions, dtype=float)
     if positions.ndim < 2 or positions.shape[-1] != 3 or not np.isfinite(positions).all():
@@ -137,13 +137,11 @@ def _world_kinematics(model, q, qd, qdd, base_p, base_rotation, base_v, base_a):
 
 
 class FEMModel:
-    """Prescribed rigid motion with distributed beam mass and rigid attachments.
+    """はりの分布質量と剛体付加物を含む、目標剛体運動のモデル。
 
     Args:
-        model: Rigid tree. Links with beam definitions retain only additional
-            attached mass and inertia in the rigid model.
-        beams: Optional link-name mapping to BeamLink definitions. Beam output
-            follows the mapping's order.
+        model: 剛体ツリー。はりを割り当てたリンクには、付加物の質量と慣性を設定する。
+        beams: 任意指定のリンク名と BeamLink の対応表。はりの出力はこの順序に従う。
     """
 
     def __init__(self, model: Model, beams=None):
@@ -207,21 +205,21 @@ class FEMModel:
     def inverse_dynamics(self, q, qd, qdd, *, gravity=(0., 0., -9.81), base_position=(0., 0., 0.),
                          base_rotation=None, base_velocity=None, base_acceleration=None,
                          external_wrenches=None) -> FEMResult:
-        """Recover nodal forces and joint efforts from prescribed motion.
+        """目標運動に必要な節点力と関節駆動力を求める。
 
         Args:
-            q: Joint positions with shape (..., model.ndof).
-            qd: Joint velocities with the same shape as ``q``.
-            qdd: Joint accelerations with the same shape as ``q``.
-            gravity: World gravity vector.
-            base_position: World position of the base origin.
-            base_rotation: Rotation from base axes to world axes.
-            base_velocity: Base velocity in base axes, angular components first.
-            base_acceleration: Base spatial acceleration in the same axes and order.
-            external_wrenches: Optional link-local [moment, force] at link origins.
+            q: 関節変位。形状は (..., model.ndof)。
+            qd: 関節速度。形状と並び順は ``q`` と同じ。
+            qdd: 関節加速度。形状と並び順は ``q`` と同じ。
+            gravity: 世界座標系における重力加速度。
+            base_position: 基底原点の世界座標系における位置。
+            base_rotation: 基底座標系から世界座標系へ移す回転。
+            base_velocity: 基底座標系における空間速度。角速度が先。
+            base_acceleration: 基底の空間加速度。座標系と並びは ``base_velocity`` と同じ。
+            external_wrenches: 任意指定の各リンク原点の [モーメント, 力]。リンク座標系で表す。
 
         Returns:
-            Joint efforts, base wrench, and beam-node positions and loads.
+            関節駆動力、基底レンチ、はりの節点位置と節点力。
         """
         model = self.model
         q, qd, qdd = (np.asarray(state, dtype=float) for state in (q, qd, qdd))

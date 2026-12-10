@@ -1,0 +1,1141 @@
+{
+  "format": "ChoreonoidBody",
+  "format_version": 2.0,
+  "angle_unit": "degree",
+  "name": "MG996R tabletop five-joint arm",
+  "root_link": "Base",
+  "links": [
+    {
+      "name": "Base",
+      "joint_type": "fixed",
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mass": 0.0,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.0,
+            -0.006
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.14,
+                  0.14,
+                  0.012
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.18,
+                    0.24,
+                    0.31
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "S4",
+      "joint_type": "revolute",
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mass": 0.05482080000000001,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.07200000000000001
+      ],
+      "inertia": [
+        9.979669800000003e-05,
+        0.0,
+        0.0,
+        0.0,
+        9.979669800000003e-05,
+        0.0,
+        0.0,
+        0.0,
+        1.0132711200000002e-05
+      ],
+      "parent": "Base",
+      "joint_axis": [
+        0,
+        0,
+        1
+      ],
+      "joint_id": 0,
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            -0.01175,
+            0.0,
+            0.07200000000000001
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0015,
+                  0.025,
+                  0.14400000000000002
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.01175,
+            0.0,
+            0.07200000000000001
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0015,
+                  0.025,
+                  0.14400000000000002
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            -0.01175,
+            0.07200000000000001
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.022000000000000002,
+                  0.0015,
+                  0.14400000000000002
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.01175,
+            0.07200000000000001
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.022000000000000002,
+                  0.0015,
+                  0.14400000000000002
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "S3",
+      "joint_type": "revolute",
+      "translation": [
+        0.0,
+        0.0,
+        0.14400000000000002
+      ],
+      "mass": 0.06713279999999999,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.11199999999999999
+      ],
+      "inertia": [
+        0.0002845591559999999,
+        0.0,
+        0.0,
+        0.0,
+        0.0002845591559999999,
+        0.0,
+        0.0,
+        0.0,
+        7.709083199999995e-06
+      ],
+      "parent": "S4",
+      "joint_axis": [
+        1,
+        0,
+        0
+      ],
+      "joint_id": 1,
+      "rotation": [
+        0.0,
+        0.0,
+        1.0,
+        90.0
+      ],
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            -0.00925,
+            0.0,
+            0.11199999999999999
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0015,
+                  0.02,
+                  0.22399999999999998
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.00925,
+            0.0,
+            0.11199999999999999
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0015,
+                  0.02,
+                  0.22399999999999998
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            -0.00925,
+            0.11199999999999999
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.017,
+                  0.0015,
+                  0.22399999999999998
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.00925,
+            0.11199999999999999
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.017,
+                  0.0015,
+                  0.22399999999999998
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "S2",
+      "joint_type": "revolute",
+      "translation": [
+        0.0,
+        0.0,
+        0.22399999999999998
+      ],
+      "mass": 0.01312028928,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.036680000000000004
+      ],
+      "inertia": [
+        6.3036972151050245e-06,
+        0.0,
+        0.0,
+        0.0,
+        6.3036972151050245e-06,
+        0.0,
+        0.0,
+        0.0,
+        8.391737023487997e-07
+      ],
+      "parent": "S3",
+      "joint_axis": [
+        1,
+        0,
+        0
+      ],
+      "joint_id": 2,
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            -0.0069,
+            0.0,
+            0.036680000000000004
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0012,
+                  0.015,
+                  0.07336000000000001
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0069,
+            0.0,
+            0.036680000000000004
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0012,
+                  0.015,
+                  0.07336000000000001
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            -0.0069,
+            0.036680000000000004
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0126,
+                  0.0012,
+                  0.07336000000000001
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.0069,
+            0.036680000000000004
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0126,
+                  0.0012,
+                  0.07336000000000001
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "S1",
+      "joint_type": "revolute",
+      "translation": [
+        0.0,
+        0.0,
+        0.07336000000000001
+      ],
+      "mass": 0.0,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "S2",
+      "joint_axis": [
+        0,
+        0,
+        1
+      ],
+      "joint_id": 3,
+      "elements": []
+    },
+    {
+      "name": "S0",
+      "joint_type": "revolute",
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mass": 0.014021683199999998,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0392
+      ],
+      "inertia": [
+        7.630506519551997e-06,
+        0.0,
+        0.0,
+        0.0,
+        7.630506519551997e-06,
+        0.0,
+        0.0,
+        0.0,
+        8.968268574719995e-07
+      ],
+      "parent": "S1",
+      "joint_axis": [
+        0,
+        1,
+        0
+      ],
+      "joint_id": 4,
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            -0.0069,
+            0.0,
+            0.0392
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0012,
+                  0.015,
+                  0.0784
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0069,
+            0.0,
+            0.0392
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0012,
+                  0.015,
+                  0.0784
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            -0.0069,
+            0.0392
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0126,
+                  0.0012,
+                  0.0784
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.0069,
+            0.0392
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0126,
+                  0.0012,
+                  0.0784
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.48,
+                    0.63,
+                    0.72
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Motor_S4",
+      "joint_type": "fixed",
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mass": 0.055,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "Base",
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0407,
+                  0.0197,
+                  0.0429
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.24,
+                    0.28,
+                    0.33
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Motor_S3",
+      "joint_type": "fixed",
+      "translation": [
+        0.0,
+        0.0,
+        0.14400000000000002
+      ],
+      "mass": 0.055,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "S4",
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0407,
+                  0.0197,
+                  0.0429
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.24,
+                    0.28,
+                    0.33
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Motor_S2",
+      "joint_type": "fixed",
+      "translation": [
+        0.0,
+        0.0,
+        0.22399999999999998
+      ],
+      "mass": 0.055,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "S3",
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0407,
+                  0.0197,
+                  0.0429
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.24,
+                    0.28,
+                    0.33
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Motor_S1",
+      "joint_type": "fixed",
+      "translation": [
+        0.0,
+        0.0,
+        0.07336000000000001
+      ],
+      "mass": 0.055,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "S2",
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            -0.015,
+            0.0
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0407,
+                  0.0197,
+                  0.0429
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.24,
+                    0.28,
+                    0.33
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Motor_S0",
+      "joint_type": "fixed",
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mass": 0.055,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "S1",
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.0407,
+                  0.0197,
+                  0.0429
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.24,
+                    0.28,
+                    0.33
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gripper",
+      "joint_type": "fixed",
+      "translation": [
+        0.0,
+        0.0,
+        0.0784
+      ],
+      "mass": 0.02,
+      "center_of_mass": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inertia": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "S0",
+      "elements": [
+        {
+          "type": "Transform",
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.036,
+                  0.016,
+                  0.01
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.82,
+                    0.48,
+                    0.17
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            -0.015,
+            0.0,
+            0.013
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.007,
+                  0.016,
+                  0.022
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.82,
+                    0.48,
+                    0.17
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Transform",
+          "translation": [
+            0.015,
+            0.0,
+            0.013
+          ],
+          "elements": [
+            {
+              "type": "Shape",
+              "geometry": {
+                "type": "Box",
+                "size": [
+                  0.007,
+                  0.016,
+                  0.022
+                ]
+              },
+              "appearance": {
+                "material": {
+                  "diffuse": [
+                    0.82,
+                    0.48,
+                    0.17
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

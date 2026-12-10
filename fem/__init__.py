@@ -1,4 +1,4 @@
-"""Isobe-style finite-element nodal-load inverse dynamics."""
+"""磯部の手法に基づく、節点力を用いた有限要素逆動力学 API。"""
 
 from .beam import BeamSection, beam_matrices
 from .choreonoid_model import BodyBeam, BodyFEMResult, ChoreonoidFEM

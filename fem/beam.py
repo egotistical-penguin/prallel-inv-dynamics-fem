@@ -1,4 +1,4 @@
-"""Two-node, three-dimensional Euler–Bernoulli beam elements."""
+"""2節点の三次元 Euler–Bernoulli はり要素。"""
 
 from dataclasses import dataclass
 
@@ -7,16 +7,16 @@ import numpy as np
 
 @dataclass(frozen=True)
 class BeamSection:
-    """Section properties in SI units, with the beam along local +x.
+    """はり軸を局所 +x とする断面と材料の物性。単位は SI。
 
     Attributes:
-        density: Volumetric density.
-        area: Cross-sectional area.
-        iy: Area moment about the principal y axis.
-        iz: Area moment about the principal z axis.
-        torsion_constant: Saint-Venant torsion constant.
-        young: Young's modulus.
-        shear: Shear modulus.
+        density: 体積密度 [kg/m³]。
+        area: 断面積 [m²]。
+        iy: 断面主軸 y まわりの断面二次モーメント [m⁴]。
+        iz: 断面主軸 z まわりの断面二次モーメント [m⁴]。
+        torsion_constant: Saint-Venant のねじり定数 [m⁴]。
+        young: ヤング率 [Pa]。
+        shear: 横弾性係数 [Pa]。
     """
 
     density: float
@@ -35,7 +35,7 @@ class BeamSection:
 
     @property
     def line_inertia(self):
-        """Mass and principal rotary inertias per unit length."""
+        """単位長さあたりの質量と主軸まわりの回転慣性。"""
         return self.density * np.array([self.area, self.iy + self.iz, self.iy, self.iz])
 
 
@@ -84,15 +84,14 @@ def _interpolation(length):
 
 
 def beam_matrices(length: float, section: BeamSection) -> tuple[np.ndarray, np.ndarray]:
-    """Assemble a two-node beam in its local frame.
+    """局所座標系で2節点はりの要素行列を組み立てる。
 
     Args:
-        length: Positive beam length in meters.
-        section: Section and material properties.
+        length: 正のはり長さ [m]。
+        section: はりの断面と材料の物性。
 
     Returns:
-        Consistent mass and stiffness matrices, with translation before
-        rotation at each of the two nodes.
+        整合質量行列と剛性行列。各節点で並進、回転の順に並ぶ。
     """
     shape, strain, weights = _interpolation(length)
     mass, ixx, iyy, izz = section.line_inertia

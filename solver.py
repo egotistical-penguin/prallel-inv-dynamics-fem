@@ -1,4 +1,4 @@
-"""Batched recursive Newton–Euler inverse dynamics."""
+"""複数姿勢をまとめて扱う Newton–Euler 逆動力学。"""
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -12,11 +12,11 @@ from .model import Model, _skew
 
 @dataclass(frozen=True)
 class InverseDynamicsResult:
-    """Joint efforts and required base wrench.
+    """関節駆動力と基底に必要なレンチ。
 
     Attributes:
-        tau: Joint efforts in model joint order.
-        base_wrench: [moment, force] at the base origin, in base axes.
+        tau: モデルの関節順に並んだ駆動トルクまたは力。
+        base_wrench: 基底原点での [モーメント, 力]。基底座標系で表す。
     """
 
     tau: np.ndarray
@@ -144,27 +144,27 @@ def inverse_dynamics(
     base_velocity: ArrayLike | None = None, base_acceleration: ArrayLike | None = None,
     external_wrenches: ArrayLike | None = None, method: str = 'parallel', workers: int = 1,
 ) -> InverseDynamicsResult:
-    """Compute joint forces and the residual wrench at the base origin.
+    """目標運動に必要な関節駆動力と基底レンチを求める。
 
     Args:
-        model: Compiled rigid-body tree.
-        q: Joint positions with shape (..., model.ndof).
-        qd: Joint velocities with the same shape as ``q``.
-        qdd: Joint accelerations with the same shape as ``q``.
-        gravity: World gravity vector.
-        base_rotation: Rotation from base axes to world axes.
-        base_velocity: Base velocity in base axes, angular components first.
-        base_acceleration: Base spatial acceleration in the same axes and order.
-        external_wrenches: Link-local [moment, force] at link origins, with
-            shape (..., model.nlinks, 6).
-        method: ``parallel`` for tree doubling or ``sequential`` for RNEA.
-        workers: Maximum number of CPU threads used over the batch.
+        model: 計算用に組み立てた剛体リンクのツリー。
+        q: 関節変位。形状は (..., model.ndof)。
+        qd: 関節速度。形状と並び順は ``q`` と同じ。
+        qdd: 関節加速度。形状と並び順は ``q`` と同じ。
+        gravity: 世界座標系における重力加速度。
+        base_rotation: 基底座標系から世界座標系へ移す回転。
+        base_velocity: 基底座標系における空間速度。角速度が先。
+        base_acceleration: 基底の空間加速度。座標系と並びは ``base_velocity`` と同じ。
+        external_wrenches: 各リンク原点の [モーメント, 力]。リンク座標系で表し、
+            形状は (..., model.nlinks, 6)。
+        method: ``parallel`` はツリー倍化法、``sequential`` は逐次 RNEA。
+        workers: 複数姿勢の処理に使う最大スレッド数。
 
     Returns:
-        Joint efforts and the wrench required at the base origin.
+        関節駆動力と基底原点に必要なレンチ。
 
     Raises:
-        ValueError: Input shape, rotation, method, or worker count is invalid.
+        ValueError: 入力の形状、回転、計算法、またはスレッド数が不正。
     """
     if method not in ('parallel', 'sequential'):
         raise ValueError("method must be 'parallel' or 'sequential'")

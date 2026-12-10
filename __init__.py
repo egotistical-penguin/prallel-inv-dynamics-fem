@@ -1,4 +1,4 @@
-"""Batched recursive Newton–Euler inverse dynamics for rigid-body trees."""
+"""剛体リンク向けの Newton–Euler 逆動力学 API。"""
 
 from .choreonoid import from_choreonoid_body
 from .model import Link, Model

@@ -1,4 +1,4 @@
-"""Run an illustrative two-link flexible motion using Isobe and Kato's equations."""
+"""磯部・加藤の増分式を用いた2リンク柔軟機構の実行例。"""
 
 import numpy as np
 
@@ -10,6 +10,14 @@ from .trajectory_beams import BeamTrajectoryAssembly
 
 
 def demo(samples=401):
+    """2リンクの目標運動を弾性あり・なしで解く。
+
+    Args:
+        samples: 軌道を分割するサンプルの数。
+
+    Returns:
+        時刻列、弾性自由度の基底、柔軟条件の結果、剛体条件の結果。
+    """
     l1, l2 = 0.40, 0.28
     reference = np.array([[0, 0, 0], [l1, 0, 0], [l1, 0, 0], [l1 + l2, 0, 0]])
     # Example sections with different in-plane bending stiffnesses.
@@ -51,6 +59,7 @@ def demo(samples=401):
 
 
 def main():
+    """先端たわみ、トルク差、増分型運動方程式の残差を表示する。"""
     time, basis, flexible, rigid = demo()
     deflection = np.linalg.norm(flexible.elastic_displacement[:, 3, :3], axis=-1)
     torque_difference = np.max(np.abs(flexible.tau - rigid.tau), axis=0)

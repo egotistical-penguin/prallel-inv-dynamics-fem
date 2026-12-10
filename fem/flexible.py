@@ -1,4 +1,4 @@
-"""Linear elastic beam assembly and constant-average-acceleration Newmark."""
+"""線形弾性のはり組み立てと、平均加速度法による Newmark 積分。"""
 
 from dataclasses import dataclass
 
@@ -11,13 +11,13 @@ from .beam import BeamSection, _beam_frame, beam_matrices
 
 @dataclass(frozen=True)
 class BeamElement:
-    """Beam segment connecting two mesh nodes.
+    """メッシュの2節点を結ぶはり要素。
 
     Attributes:
-        start: Start node index.
-        end: End node index.
-        section: Section and material properties.
-        transverse_axis: Optional reference direction for the section y axis.
+        start: 始点の節点番号。
+        end: 終点の節点番号。
+        section: 断面と材料の物性。
+        transverse_axis: 任意指定の断面 y 軸の基準方向。
     """
 
     start: int
@@ -28,14 +28,14 @@ class BeamElement:
 
 @dataclass(frozen=True)
 class FlexibleResult:
-    """Linear elastic nodal response.
+    """節点ごとの線形弾性応答。
 
     Attributes:
-        displacement: Elastic nodal displacement over time.
-        velocity: Elastic nodal velocity over time.
-        acceleration: Elastic nodal acceleration over time.
-        inertial_nodal_forces: Total inertial loads with gravity compensation.
-        nodal_residual: Force imbalance, including support reactions.
+        displacement: 節点の弾性変位の時系列。
+        velocity: 節点の弾性速度の時系列。
+        acceleration: 節点の弾性加速度の時系列。
+        inertial_nodal_forces: 重力補償を含む節点慣性力。
+        nodal_residual: 支点反力を含む節点力の残差。
     """
 
     displacement: np.ndarray
@@ -46,14 +46,14 @@ class FlexibleResult:
 
 
 def assemble_beams(nodes, elements):
-    """Assemble a fixed-reference beam mesh.
+    """固定参照配置のはりメッシュを組み立てる。
 
     Args:
-        nodes: World node positions with shape (nodes, 3).
-        elements: Beam segments connecting pairs of nodes.
+        nodes: 世界座標系の節点位置。形状は (nodes, 3)。
+        elements: 節点を2点ずつ結ぶはり要素の列。
 
     Returns:
-        Dense global mass and stiffness matrices in nodal DOF order.
+        節点自由度順の、全体質量行列と全体剛性行列。
     """
     nodes = np.asarray(nodes, dtype=float)
     if nodes.ndim != 2 or nodes.shape[1] != 3 or not np.isfinite(nodes).all():
@@ -78,16 +78,16 @@ def assemble_beams(nodes, elements):
 
 
 def newmark_acceleration(displacement_increment, velocity, acceleration, dt):
-    """Recover the next acceleration, with beta=1/4 and gamma=1/2.
+    """β=1/4、γ=1/2 の Newmark 法で次の加速度を求める。
 
     Args:
-        displacement_increment: Change in displacement over the step.
-        velocity: Previous velocity.
-        acceleration: Previous acceleration.
-        dt: Positive time step in seconds.
+        displacement_increment: ステップ内の変位増分。
+        velocity: ステップ開始時の速度。
+        acceleration: ステップ開始時の加速度。
+        dt: 正の時間刻み [s]。
 
     Returns:
-        Acceleration at the end of the step.
+        ステップ終了時の加速度。
     """
     if not np.isfinite(dt) or dt <= 0:
         raise ValueError('dt must be finite and positive')
@@ -97,24 +97,23 @@ def newmark_acceleration(displacement_increment, velocity, acceleration, dt):
 def solve_flexible(mass, stiffness, time, motion_acceleration, *, fixed_dofs=(), nodal_load=None,
                    gravity=(0., 0., -9.81), rayleigh=(0., 0.),
                    initial_displacement=None, initial_velocity=None) -> FlexibleResult:
-    """Solve M u_dd + C u_d + K u = f_ext - M(a_reference - g).
+    """固定参照配置の弾性運動方程式を解く。
 
     Args:
-        mass: Global mass matrix in fixed reference axes.
-        stiffness: Global stiffness matrix in the same axes and DOF order.
-        time: Strictly increasing sample times in seconds.
-        motion_acceleration: Reference accelerations (time, nodes, 6), with
-            translations before rotations at each node.
-        fixed_dofs: Flat nodal indices with zero elastic motion.
-        nodal_load: Optional applied nodal loads in [force, moment] order.
-        gravity: World gravity vector.
-        rayleigh: Mass and stiffness damping coefficients.
-        initial_displacement: Optional initial elastic nodal displacement.
-        initial_velocity: Optional initial elastic nodal velocity.
+        mass: 固定参照座標系における全体質量行列。
+        stiffness: ``mass`` と同じ座標系と自由度順の全体剛性行列。
+        time: 厳密に増加する時刻列 [s]。
+        motion_acceleration: 目標運動の加速度。形状は (time, nodes, 6)。
+            各節点で並進成分、回転成分の順。
+        fixed_dofs: 弾性変形をゼロに固定する節点自由度の添字。
+        nodal_load: 任意指定の節点外力。[力, モーメント] の順。
+        gravity: 世界座標系における重力加速度。
+        rayleigh: 質量比例、剛性比例の減衰係数。
+        initial_displacement: 任意指定の節点の初期弾性変位。
+        initial_velocity: 任意指定の節点の初期弾性速度。
 
     Returns:
-        Elastic response and nodal residual, which equals the support reaction
-        on constrained DOFs and vanishes on free DOFs.
+        弾性応答と節点力の残差。拘束自由度の残差は支点反力、自由自由度の残差はゼロ。
     """
     time = np.asarray(time, dtype=float)
     if time.ndim != 1 or not time.size or not np.isfinite(time).all() or (np.diff(time) <= 0).any():

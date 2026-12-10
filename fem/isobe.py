@@ -1,4 +1,4 @@
-"""Incremental flexible-link framework of Isobe and Kato (2007), §§2–3."""
+"""磯部・加藤（2007）第2・3節の柔軟リンク増分計算。"""
 
 from dataclasses import dataclass
 
@@ -11,14 +11,14 @@ from .inverse import project_nodal_effort
 
 @dataclass(frozen=True)
 class IsobeStep:
-    """Configuration supplied to an assembly callback.
+    """行列を組み立てる関数に渡す時刻ステップの情報。
 
     Attributes:
-        index: Current sample index.
-        time: Current sample time in seconds.
-        motion: Current prescribed nodal displacement.
-        previous_motion: Prescribed nodal displacement at the preceding step.
-        previous_elastic: Elastic nodal displacement at the preceding step.
+        index: 現在の時刻ステップの添字。
+        time: 現在時刻 [s]。
+        motion: 現在の目標節点変位。
+        previous_motion: 前ステップの目標節点変位。
+        previous_elastic: 前ステップの弾性節点変位。
     """
 
     index: int
@@ -30,13 +30,13 @@ class IsobeStep:
 
 @dataclass(frozen=True)
 class IsobeAssembly:
-    """System coefficients in flat nodal DOF order.
+    """節点自由度順の全体行列と内力。
 
     Attributes:
-        mass: Assembled mass matrix.
-        stiffness: Assembled tangent stiffness matrix.
-        damping: Assembled damping matrix.
-        previous_internal_force: Flat internal-load vector at the preceding step.
+        mass: 全体質量行列。
+        stiffness: 全体接線剛性行列。
+        damping: 全体減衰行列。
+        previous_internal_force: 前ステップの節点内力を平坦化したベクトル。
     """
 
     mass: np.ndarray
@@ -47,21 +47,21 @@ class IsobeAssembly:
 
 @dataclass(frozen=True)
 class IsobeResult:
-    """Trajectory, nodal forces, and projected joint efforts.
+    """合成軌道、節点力、関節に換算した駆動力。
 
     Attributes:
-        displacement: Prescribed plus elastic nodal displacement.
-        velocity: Prescribed plus elastic nodal velocity.
-        acceleration: Prescribed plus elastic nodal acceleration.
-        motion_acceleration: Prescribed nodal acceleration.
-        elastic_displacement: Elastic nodal displacement.
-        elastic_velocity: Elastic nodal velocity.
-        elastic_acceleration: Elastic nodal acceleration.
-        inertial_nodal_forces: Inertial nodal forces with gravity compensation.
-        nodal_force_increments: Differences between successive inertial forces.
-        required_nodal_forces: Inertial nodal forces minus known external loads.
-        balance_residual: Incremental equilibrium residual in all nodal DOFs.
-        tau: Joint efforts in the nodal Jacobian's column order.
+        displacement: 目標運動と弾性応答を足した節点変位。
+        velocity: 目標運動と弾性応答を足した節点速度。
+        acceleration: 目標運動と弾性応答を足した節点加速度。
+        motion_acceleration: 目標運動の節点加速度。
+        elastic_displacement: 節点の弾性変位。
+        elastic_velocity: 節点の弾性速度。
+        elastic_acceleration: 節点の弾性加速度。
+        inertial_nodal_forces: 重力補償を含む節点慣性力。
+        nodal_force_increments: 隣り合う時刻間の節点慣性力の差分。
+        required_nodal_forces: 節点慣性力から既知外力を引いた節点力。
+        balance_residual: 増分型運動方程式の残差。全節点自由度を含む。
+        tau: 節点ヤコビアンの列順に並んだ関節駆動力。
     """
 
     displacement: np.ndarray
@@ -112,32 +112,31 @@ def solve_isobe_trajectory(
     initial_motion_acceleration=None, initial_elastic_displacement=None,
     initial_elastic_velocity=None, motion_velocity=None, motion_acceleration=None,
 ) -> IsobeResult:
-    """Solve Eq. (15) with Newmark, then recover nodal forces and joint efforts.
+    """式(15)を Newmark 法で解き、節点力と関節駆動力を求める。
 
     Args:
-        time: Strictly increasing sample times in seconds.
-        motion: Prescribed displacement (time, nodes, 6), translation first.
-        assemble: Callback returning IsobeAssembly for the current IsobeStep.
-        nodal_jacobian: Array or callback evaluated at the total displacement.
-        fixed_dofs: Flat nodal indices with zero elastic motion.
-        elastic_basis: Optional constant basis or callback mapping a sample
-            index to a basis of admissible elastic displacements.
-        external_loads: Known world nodal loads in [force, moment] order.
-        gravity: World gravity vector in meters per second squared.
-        initial_motion_velocity: Initial prescribed nodal velocity.
-        initial_motion_acceleration: Initial prescribed nodal acceleration.
-        initial_elastic_displacement: Initial elastic displacement.
-        initial_elastic_velocity: Initial elastic velocity.
-        motion_velocity: Optional known prescribed velocity series.
-        motion_acceleration: Optional known prescribed acceleration series.
-            Supply both derivative series together to use analytical motion
-            derivatives while retaining Newmark for the elastic response.
+        time: 厳密に増加する時刻列 [s]。
+        motion: 目標変位 (time, nodes, 6)。各節点で並進、回転の順。
+        assemble: 現在の IsobeStep を受け取り IsobeAssembly を返す関数。
+        nodal_jacobian: 節点ヤコビアンの配列、または合成変位を受け取る関数。
+        fixed_dofs: 弾性変位をゼロに固定する節点自由度の添字。
+        elastic_basis: 弾性変位の許容基底。固定行列または時刻添字から得る関数。
+        external_loads: 世界座標系での既知の節点外力。[力, モーメント] の順。
+        gravity: 世界座標系における重力加速度 [m/s²]。
+        initial_motion_velocity: 目標運動の初期節点速度。
+        initial_motion_acceleration: 目標運動の初期節点加速度。
+        initial_elastic_displacement: 初期弾性変位。
+        initial_elastic_velocity: 初期弾性速度。
+        motion_velocity: 任意指定の既知の目標節点速度列。
+        motion_acceleration: 任意指定の既知の目標節点加速度列。
+            既知の微分を使う場合は速度列と加速度列の両方を与える。
+            弾性応答には引き続き Newmark 法を使う。
 
     Returns:
-        IsobeResult containing the combined trajectory and its joint efforts.
+        合成軌道と関節駆動力を含む IsobeResult。
 
     Raises:
-        ValueError: Inputs are inconsistent or the elastic basis is invalid.
+        ValueError: 入力同士の整合が取れないか、弾性基底が不正。
     """
     time = np.asarray(time, dtype=float)
     if time.ndim != 1 or not time.size or not np.isfinite(time).all() or (np.diff(time) <= 0).any():

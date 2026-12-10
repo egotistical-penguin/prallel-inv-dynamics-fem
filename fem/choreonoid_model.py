@@ -1,4 +1,4 @@
-"""Build an Isobe beam mesh from a Choreonoid Body tree and section data."""
+"""Choreonoid Body と断面物性から、磯部の方法で使うはりメッシュを作る。"""
 
 from dataclasses import dataclass, replace
 
@@ -20,13 +20,13 @@ _GEOMETRY_TOLERANCE = 1.e-9
 
 @dataclass(frozen=True)
 class BodyBeam:
-    """A beam starting at a Body link origin.
+    """Body のリンク原点から始まるはりの設定。
 
     Attributes:
-        section: Cross-section and material properties in SI units.
-        end_link: Direct child whose zero-displacement offset locates the tip.
-        tip: Explicit endpoint in the beam link's local axes, in meters.
-        transverse_axis: Optional local direction for the section y axis.
+        section: SI 単位系の断面・材料物性。
+        end_link: 関節変位ゼロでの取付位置を先端とする直属の子リンク。
+        tip: リンク座標系による先端位置の直接指定 [m]。
+        transverse_axis: 任意指定の断面 y 軸の局所方向。
     """
 
     section: BeamSection
@@ -37,12 +37,13 @@ class BodyBeam:
 
 @dataclass(frozen=True)
 class BodyFEMResult:
-    """Responses for the same prescribed Body trajectory.
+    """同じ目標軌道に対する Body の剛体応答と柔軟応答。
 
     Attributes:
-        rigid: Solution with all elastic coordinates constrained.
-        flexible: Solution with the assembled elastic coordinates.
-        nominal_node_positions: World node positions with shape (time, nodes, 3).
+        rigid: 弾性自由度をすべて拘束した解。
+        flexible: 組み立てた弾性自由度を用いた解。
+        nominal_node_positions: 世界座標系の目標節点位置 (time, nodes, 3)。
+            各時刻の先頭には、Body のリンク順でリンク原点が並ぶ。
     """
 
     rigid: IsobeResult
@@ -51,35 +52,34 @@ class BodyFEMResult:
 
 
 class ChoreonoidFEM:
-    """Prescribed motion of a rooted Body tree with optional flexible beams.
+    """根付き Body ツリーの目標運動を、任意の柔軟はりを含めて計算する。
 
-    Beam sections supply distributed inertia in place of the corresponding
-    link's Body inertia. Remaining links supply their Body mass and inertia
-    at their centers of mass. Joint origins and attachment geometry come
-    from the loaded Body. The base pose is fixed.
+    はりとしたリンクの慣性は断面物性から求める。それ以外のリンクには
+    Body に記録された質量と重心まわりの慣性を用いる。関節原点と取付位置は
+    読み込んだ Body から取得する。基底姿勢は固定する。
 
     Args:
-        body: Loaded ``cnoid.Body.Body`` model.
-        beams: Mapping from each flexible link name to its beam specification.
+        body: 読み込み済みの ``cnoid.Body.Body`` モデル。
+        beams: 柔軟リンク名とそのはり設定の対応表。
 
     Raises:
-        ValueError: The Body topology or a beam endpoint is unsupported.
+        ValueError: Body の接続形態または、はりの先端設定が不正。
     """
 
     @classmethod
     def load(cls, path, beams):
-        """Load a Body and compile its beam mesh.
+        """Body ファイルを読み込み、対応するはりメッシュを作る。
 
         Args:
-            path: Choreonoid Body file path.
-            beams: Mapping from flexible link names to beam specifications.
+            path: Choreonoid Body ファイルのパス。
+            beams: 柔軟リンク名とそのはり設定の対応表。
 
         Returns:
-            Compiled ChoreonoidFEM model.
+            はりメッシュを組み立て済みの ChoreonoidFEM モデル。
 
         Raises:
-            ImportError: The Choreonoid Python bindings are unavailable.
-            ValueError: The Body file or a beam specification is invalid.
+            ImportError: Choreonoid の Python バインディングを読み込めない。
+            ValueError: Body ファイルまたははりの設定が不正。
         """
         from cnoid import Body
 
@@ -185,22 +185,22 @@ class ChoreonoidFEM:
 
     @property
     def joint_names(self):
-        """Joint names in the order used for state and effort arrays."""
+        """関節状態と関節駆動力の配列で使う順序の関節名。"""
         return self.model.joint_names
 
     @property
     def beam_lengths(self):
-        """Copy of the selected beam lengths by Body link name, in meters."""
+        """Body リンク名ごとのはり長さ [m] のコピー。"""
         return self._beam_lengths.copy()
 
     @property
     def mass(self):
-        """Modeled beam and attached rigid mass, including fixed links."""
+        """固定リンクを含む、はりと剛体付加物の総質量 [kg]。"""
         return self._mass
 
     @property
     def beam_segments(self):
-        """Pairs of node indices into BodyFEMResult.nominal_node_positions."""
+        """BodyFEMResult.nominal_node_positions を参照する両端の節点番号。"""
         return tuple((element.start, element.end) for element in self._segments)
 
     def _link_kinematics(self, q, qd, qdd):
@@ -223,24 +223,24 @@ class ChoreonoidFEM:
 
     def compare(self, time, q, qd, qdd, *, gravity=(0., 0., -9.81), rayleigh=(0., 0.),
                 external_wrenches=None, static_initial=False) -> BodyFEMResult:
-        """Compare identical prescribed trajectories with and without elasticity.
+        """同じ目標軌道を剛体条件と柔軟条件で比較する。
 
         Args:
-            time: Strictly increasing sample times in seconds.
-            q: Joint positions with shape (time, joints), in ``joint_names`` order.
-            qd: Joint velocities with the same shape and order as ``q``.
-            qdd: Joint accelerations with the same shape and order as ``q``.
-            gravity: World gravity vector in meters per second squared.
-            rayleigh: Mass and stiffness damping coefficients.
-            external_wrenches: Optional known link-local [moment, force] at
-                Body link origins, in Body link order.
-            static_initial: Start from elastic equilibrium under the initial loads.
+            time: 厳密に増加する時刻列 [s]。
+            q: 関節変位 (time, joints)。関節の並びは ``joint_names`` に従う。
+            qd: 関節速度。形状と並び順は ``q`` と同じ。
+            qdd: 関節加速度。形状と並び順は ``q`` と同じ。
+            gravity: 世界座標系における重力加速度 [m/s²]。
+            rayleigh: 質量比例、剛性比例の減衰係数。
+            external_wrenches: 既知の [モーメント, 力] の任意指定。
+                Body のリンク順で、各リンク原点・リンク座標系で与える。
+            static_initial: 最初の時刻の荷重に対する弾性平衡から計算を始める。
 
         Returns:
-            Rigid and flexible trajectories and their nominal node positions.
+            剛体条件と柔軟条件の結果、および目標節点位置。
 
         Raises:
-            ValueError: Time, joint states, or external wrenches are invalid.
+            ValueError: 時刻列、関節状態、または外力レンチが不正。
         """
         time = np.asarray(time, dtype=float)
         if (time.ndim != 1 or not len(time) or not np.isfinite(time).all()

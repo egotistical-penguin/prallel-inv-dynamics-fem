@@ -1,4 +1,4 @@
-"""Bernoulli–Euler assembly for the incremental Isobe trajectory solver."""
+"""磯部の増分法で使う Euler–Bernoulli はりの行列組み立て。"""
 
 import numpy as np
 
@@ -15,7 +15,7 @@ def _rotation_vectors(angles):
 
 
 def _spatial_rotation_increments(rotations):
-    """Accumulate small world-axis angular increments between sampled poses."""
+    """時刻間の微小回転増分を世界座標系で累積する。"""
     relative = rotations[1:] @ rotations[:-1].swapaxes(-1, -2)
     axial = (relative[..., [2, 0, 1], [1, 2, 0]] -
              relative[..., [1, 2, 0], [2, 0, 1]]) / 2
@@ -29,20 +29,19 @@ def _spatial_rotation_increments(rotations):
 
 
 class BeamTrajectoryAssembly:
-    """Moving element frames with a small elastic strain law.
+    """運動する要素座標系と微小弾性ひずみを用いた行列組み立て。
 
-    Use coincident nodes for the two sides of a prescribed joint. Couple
-    their elastic descriptors through the solver's elastic_basis. The
-    unstrained beam lengths and section matrices come from the reference mesh.
+    回転関節の両側には、同じ位置に別々の節点を置く。弾性自由度は
+    ソルバーの ``elastic_basis`` で結合できる。無変形時のはり長さと
+    断面行列は参照メッシュから求める。
 
     Args:
-        reference_positions: World positions of nodes in the reference mesh.
-        elements: Beam elements referencing those nodes.
-        rayleigh: Mass and stiffness damping coefficients, optionally per element.
-        nodal_mass: Optional point masses at the mesh nodes.
-        nodal_rotary_inertia: Optional nodal inertias in the reference axes.
-        nodal_rotations: Optional rotations from the reference axes to the
-            current world frame for each sample and node.
+        reference_positions: 参照メッシュの世界座標系における節点位置。
+        elements: 参照節点を結ぶはり要素。
+        rayleigh: 質量比例、剛性比例の減衰係数。要素ごとの指定も可。
+        nodal_mass: 任意指定の節点集中質量。
+        nodal_rotary_inertia: 任意指定の参照座標系の節点慣性。
+        nodal_rotations: 各時刻・節点の参照座標系から世界座標系への回転。
     """
 
     def __init__(self, reference_positions, elements, *, rayleigh=(0., 0.),

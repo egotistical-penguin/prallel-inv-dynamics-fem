@@ -1,54 +1,55 @@
-# Parallel inverse dynamics with beam finite elements
+# 有限要素法による並列的逆動力学
 
-Python/NumPy implementation of the nodal-force inverse dynamics framework of Isobe and Kato. It evaluates prescribed rigid motion, solves the incremental elastic equilibrium with Newmark integration, and maps nodal forces to joint efforts by virtual work. The element equations are shared by serial and branched mechanisms. Geometry and connectivity enter through the assembly and the constraints.
+磯部・加藤の節点力を用いた逆動力学を Python と NumPy で実装しています。目標運動から弾性変形を計算し、節点力を関節トルク・力に換算します。直列と分岐の違いは、要素を組み立てるときの接続データで表します。
 
-## Install and run
+## MG996R 例を実行する
+
+Python 3.10 以降、NumPy、Choreonoid の `cnoid` Python バインディングを使います。グラフも出力する場合は Matplotlib を使います。下記は親ディレクトリでの実行例です。取得済みの場合は `git clone` の行を省略してください。
 
 ```sh
-python -m pip install -e .
-python -m parallel_inverse_dynamics.fem.isobe_demo
-python -m unittest discover -s tests -v
+git clone https://github.com/egotistical-penguin/prallel-inv-dynamics-fem.git parallel_inverse_dynamics
+python3 -B -m parallel_inverse_dynamics.examples.mg996r.run --plot
 ```
 
-Python 3.10+ and NumPy are required. The Choreonoid adapter uses the `cnoid` Python bindings from a Choreonoid installation. Its tests are skipped when the bindings are unavailable.
+`examples/mg996r/` の `.body` からリンク・関節の接続、軸、取付位置、モーターや手先の質量・慣性を取得します。部材長は取付位置から求めます。材質、断面、減衰は `fem_sections.json`、動作時間と開始・目標角度は `trajectory.json` で指定します。はりに指定したリンクでは断面から分布質量を求め、サーボなどは `.body` の剛体部品として扱います。
 
-## Use a Choreonoid Body
+剛体・柔軟条件のトルク CSV と再生データは `examples/mg996r/results/` に出力します。`--body`、`--sections`、`--motion`、`--output` で入出力先を変更できます。
 
-```python
-import numpy as np
-
-from parallel_inverse_dynamics.fem import BeamSection, BodyBeam, ChoreonoidFEM
-
-# A square tube with 20 mm outer width and 1.5 mm wall thickness, in SI units.
-tube = BeamSection(
-    density=2700.0,
-    area=0.020**2 - 0.017**2,
-    iy=(0.020**4 - 0.017**4) / 12,
-    iz=(0.020**4 - 0.017**4) / 12,
-    torsion_constant=0.0015 * 0.0185**3,
-    young=70e9,
-    shear=70e9 / (2 * (1 + 0.33)),
-)
-arm = ChoreonoidFEM.load('robot.body', {
-    'UpperArm': BodyBeam(tube, end_link='Elbow'),
-    'Forearm': BodyBeam(tube, end_link='Wrist'),
-})
-time = np.linspace(0.0, 1.0, 101)
-q = np.zeros((len(time), len(arm.joint_names)))
-result = arm.compare(time, q, q, q, static_initial=True)
-print(arm.beam_lengths)
-print(result.rigid.tau[0], result.flexible.tau[0])
+```sh
+choreonoid --python "$PWD/parallel_inverse_dynamics/examples/mg996r/view.py"
 ```
 
-Use your link names and supply joint positions, velocities, and accelerations in `arm.joint_names` order. Revolute coordinates use radians and prismatic coordinates use meters. The optional `external_wrenches` use Body link order and link-local `[moment, force]` about each link origin.
+Choreonoid のタイムバーで姿勢を再生すると、手先のたわみがタイトルに mm で表示されます。アイテム一覧で `FEM flexible centerline (actual scale)` をチェックすると柔軟リンクの中心線を実寸で重ねます。`--output` を変更した場合は、起動時に `MG996R_ARM_DATA` に出力ディレクトリを指定します。
 
-`ChoreonoidFEM` reads connectivity, joint axes and offsets, and rigid attachment mass, center of mass, and inertia from the Body. Each selected beam starts at its link origin. Omit `end_link` if the link has exactly one distinct nonzero child attachment offset. Specify `tip=(x, y, z)` in link coordinates for a free tip or a custom beam centerline. Beam properties replace the selected link's Body inertia. Use separate rigid links for attachments such as motors when their mass should be retained. The model splits beams at branch mounting points and treats offsets between a centerline station and a mount as rigid.
+## 別の Body に使う
 
-For prescribed rigid motion without beam properties, use `from_choreonoid_body` and `inverse_dynamics` at the package root. To supply your own mass, damping, stiffness, and internal forces, use `solve_isobe_trajectory` with an assembly callback returning `IsobeAssembly`.
+`ChoreonoidFEM.load(path, beams)` に `.body` と、リンク名から `BodyBeam` への辞書を渡します。各はりはリンク原点から始まります。子の取付位置が複数ある場合は `end_link`、子リンクがなく先端座標で指定する場合は `tip` を使います。剛体・柔軟の比較は `compare(time, q, qd, qdd)` で実行し、関節の並びは `joint_names` で確認できます。
 
-## Formulation and scope
+標準モデルの対象は、小さな弾性ひずみを持つはりと、固定基底のツリー機構です。回転・直動・固定関節を扱えます。剛体トルクだけが必要な場合は `from_choreonoid_body()` と `inverse_dynamics()` を使えます。
 
-The solver uses the incremental equilibrium and deformation update in Eqs. (15)–(20) of Isobe and Kato (2007). It recovers inertial nodal loads using Eqs. (4)–(6) and projects them onto joint axes with the nodal velocity Jacobian. The standard assembly uses Euler–Bernoulli beams with consistent mass, moving element frames, and small elastic strains. The Body adapter currently supports fixed-base trees with fixed, revolute, and prismatic joints. Closed-loop constraints and unknown contact forces require a separate constraint model.
+## ファイルの役割
 
-- [Isobe (2002), Deriving Inverse Dynamics for Link Mechanisms by Using Finite Element Method](https://doi.org/10.7210/jrsj.20.647)
-- [Isobe and Kato (2007), Model-based Feed-forward Control of Flexible Link Systems](https://doi.org/10.7210/jrsj.25.625)
+| ファイル | 役割 |
+| --- | --- |
+| `__init__.py` / `fem/__init__.py` | 剛体 API / FEM API の公開窓口。 |
+| `model.py` | 剛体リンク、慣性、ツリー構造の定義と検査。 |
+| `choreonoid.py` | Choreonoid Body を剛体計算用のモデルに変換。 |
+| `solver.py` | 剛体の Newton–Euler 逆動力学。 |
+| `fem/choreonoid_model.py` | Body の接続・取付位置からはりメッシュを作り、剛体・柔軟条件を比較。 |
+| `fem/beam.py` | はりの断面、形状関数、要素質量・剛性行列。 |
+| `fem/trajectory_beams.py` | 時刻ごとの要素座標で質量・剛性・減衰・内力を組み立てる。 |
+| `fem/isobe.py` | Newmark 法で変形増分を解き、合成軌道と節点力を求める。 |
+| `fem/inverse.py` | 目標運動の運動学、節点ヤコビアン、トルクへの換算。 |
+| `fem/flexible.py` | 固定参照配置のはり組み立てと弾性計算。 |
+| `fem/isobe_demo.py` | Body に依存しない2リンクの小さな実行例。 |
+| `examples/mg996r/MG996R_Tabletop.body` | アームの形状、関節、部品の質量・慣性。 |
+| `examples/mg996r/fem_sections.json` | はりの材質、角パイプ断面、減衰、対応するリンク名。 |
+| `examples/mg996r/trajectory.json` | 開始・目標関節角、動作時間、手先リンク名。 |
+| `examples/mg996r/run.py` / `view.py` | 比較計算とデータ出力 / Choreonoid での再生。 |
+| `.gitignore` | キャッシュ、仮想環境、生成結果を Git から除外。 |
+| `.agents/skills/python-docstrings-ja/SKILL.md` | Google スタイルの docstring を日本語で書くルール。 |
+
+## 参考文献
+
+- [磯部 (2002)「有限要素法を用いたリンク機構の逆動力学計算」](https://doi.org/10.7210/jrsj.20.647)
+- [磯部・加藤 (2007)「フレキシブル・リンク系のモデルベースド・フィードフォワード制御」](https://doi.org/10.7210/jrsj.25.625)

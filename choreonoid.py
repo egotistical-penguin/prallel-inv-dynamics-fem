@@ -1,19 +1,19 @@
-"""Convert a Choreonoid Body using its rigid links and joint metadata."""
+"""Choreonoid Body のリンクと関節を剛体計算用に変換する。"""
 
 from .model import Link, Model
 
 
 def from_choreonoid_body(body) -> Model:
-    """Build a rigid model with the Choreonoid root as its input base frame.
+    """Choreonoid の根リンクを基底とする剛体モデルを作る。
 
     Args:
-        body: Loaded ``cnoid.Body.Body`` model.
+        body: 読み込み済みの ``cnoid.Body.Body`` モデル。
 
     Returns:
-        Model in Body link order, with joint names available on the result.
+        Body のリンク順のモデル。関節順は ``joint_names`` で確認できる。
 
     Raises:
-        ValueError: The Body uses an unsupported joint or extra constraint.
+        ValueError: Body に未対応の関節または追加拘束がある。
     """
     if body.numExtraJoints:
         raise ValueError('Choreonoid extra-joint constraints are unsupported')
