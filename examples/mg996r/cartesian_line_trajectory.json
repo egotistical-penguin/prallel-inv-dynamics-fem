@@ -1,6 +1,6 @@
 {
   "duration_s": 5.0,
-  "dt_s": 0.000625,
+  "dt_s": 0.01,
   "ramp_s": 0.5,
   "tip_link": "Gripper",
   "start_rad": {"S4": 0.0, "S3": 0.0, "S2": 0.0, "S1": 0.0, "S0": 0.0},

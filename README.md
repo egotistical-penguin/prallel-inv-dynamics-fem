@@ -11,7 +11,7 @@ git clone https://github.com/egotistical-penguin/prallel-inv-dynamics-fem.git pa
 python3 -m parallel_inverse_dynamics.examples.isobe_two_link_demo
 ```
 
-2リンクの例では、手先の最大たわみ、剛体と柔軟リンクの最大トルク差、増分型運動方程式の残差が表示されます。この例は NumPy だけで実行できます。
+2リンクの例では、手先の最大たわみ、剛体と柔軟リンクの最大トルク差、増分型運動方程式の残差が表示されます。この例は NumPy だけで実行できます。時間刻みを変更する場合は `--dt-s 0.005` のように秒で指定します。
 
 ## MG996R 5関節アームを実行する
 
@@ -33,7 +33,7 @@ python3 -m parallel_inverse_dynamics.examples.mg996r.compare_joint_torques --plo
 
 初期姿勢の手先位置から目標までを世界座標系の直線で結び、各時刻で Body を使った位置逆運動学を解きます。配布例では手先位置を保ったまま S4 を進行方向にそろえてから、5秒間の直線運動を始めます。始終端は0.5秒ずつ加減速し、中央4秒の手先速度は一定です。S1・S0 は開始角を維持します。
 
-軌道設定の `dt_s` が時間刻み [s] です。配布例では 0.000625 秒（0.625 ms）刻みで、軌道の計算と Newmark 積分に同じ時刻列を使います。動作時間を刻みで割り切れない場合は最後の区間だけ短くします。`--samples` を渡すと、従来どおりサンプル数を指定できます。
+軌道設定の `dt_s` が時間刻み [s] です。軌道の計算と Newmark 積分は同じ時刻列を使い、動作時間が割り切れなければ最後の区間を短くします。既定値は **0.01 秒**です。磯部・加藤が並列的解法の精度の目安に挙げた毎秒50〜100ステップのうち、細かい側を選びました。対象モデルの数値精度は、刻みを半分にした結果と比較できます。 [磯部・加藤 (2007), p. 627](https://doi.org/10.7210/jrsj.25.625)
 
 剛体・柔軟条件のトルク CSV と再生データは `examples/mg996r/results/` に出力します。`--plot` の比較グラフは左列が剛体、右列が柔軟リンクで、各関節の左右は同じ縦軸を使います。`mg996r_joint_torques.csv`、`mg996r_joint_torque_comparison.png`、`mg996r_choreonoid_replay.npz` が各出力ファイルです。`--body`、`--sections`、`--motion`、`--output` で入出力先を変更できます。
 
@@ -83,6 +83,7 @@ print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 | ファイル | 役割 |
 | --- | --- |
 | `__init__.py` / `fem/__init__.py` | 剛体 API / FEM API の公開窓口。 |
+| `time_grid.py` | 動作時間と時間刻みから、終点を含む時刻列を作る。 |
 | `rigid_link_model.py` | 剛体リンク、慣性、ツリー構造の定義と検査。 |
 | `choreonoid/__init__.py` | Body と設定から計算する API の公開窓口。 |
 | `choreonoid/joint_trajectory.py` | 手先の直線軌道から関節変位・速度・加速度を計画。 |

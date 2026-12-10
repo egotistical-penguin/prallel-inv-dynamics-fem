@@ -40,7 +40,7 @@ class BodyMotionComparison:
         return self.result.flexible.elastic_displacement[:, self.tip_node, :3]
 
 
-def compare_body_motion(body_file, section_file, motion_file, *, samples=None, gravity=(0., 0., -9.81)):
+def compare_body_motion(body_file, section_file, motion_file, *, gravity=(0., 0., -9.81)):
     """Body と2つの JSON を読み、剛体と柔軟リンクのトルク・力を計算する。
 
     基底は世界原点で固定し、柔軟条件は初期姿勢の静的平衡から計算する。
@@ -48,8 +48,7 @@ def compare_body_motion(body_file, section_file, motion_file, *, samples=None, g
     Args:
         body_file: 部品質量、慣性、取付位置を持つ Choreonoid Body のパス。
         section_file: リンク別の材質・断面・減衰を指定する JSON のパス。
-        motion_file: 手先リンク、始点、目標、動作時間を指定する JSON のパス。
-        samples: 軌道設定の dt_s に優先するサンプル数。両方省略した場合は 4001 点。
+        motion_file: 手先リンク、始点、目標、動作時間、時間刻みを指定する JSON のパス。
         gravity: 世界座標系の重力加速度 (3,) [m/s²]。
 
     Returns:
@@ -70,7 +69,7 @@ def compare_body_motion(body_file, section_file, motion_file, *, samples=None, g
     body.rootLink.p = np.zeros(3)
     body.rootLink.R = np.eye(3)
     motion = json.loads(Path(motion_file).read_text(encoding='utf-8'))
-    trajectory = plan_joint_trajectory(body, arm.joint_names, motion, samples=samples)
+    trajectory = plan_joint_trajectory(body, arm.joint_names, motion)
     tip_node = arm.model.link_names.index(motion['tip_link'])
     time, q, qd, qdd = trajectory.time, trajectory.q, trajectory.qd, trajectory.qdd
     result = arm.compare(time, q, qd, qdd, gravity=gravity, rayleigh=rayleigh, static_initial=True)

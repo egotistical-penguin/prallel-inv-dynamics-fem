@@ -1,9 +1,10 @@
 """Choreonoid Body 上で目標位置を通る関節軌道を生成する。"""
 
 from dataclasses import dataclass
-from math import isclose
 
 import numpy as np
+
+from ..time_grid import DEFAULT_DT_S, make_time_grid
 
 
 @dataclass(frozen=True)
@@ -25,7 +26,7 @@ class JointTrajectory:
     target: np.ndarray
 
 
-def plan_joint_trajectory(body, joint_names, settings, *, samples=None):
+def plan_joint_trajectory(body, joint_names, settings):
     """手先の直線軌道または関節補間から、各時刻の関節状態を求める。
 
     Args:
@@ -34,8 +35,7 @@ def plan_joint_trajectory(body, joint_names, settings, *, samples=None):
         settings: tip_link、duration_s、start_rad を含む設定辞書。
             直線軌道では target_m と、手先に至る回転関節の position_joints を指定する。
             関節補間では goal_rad に全関節の目標変位を指定する。
-            dt_s で時刻の刻み [s] を指定できる。終点は duration_s にそろえる。
-        samples: dt_s に優先するサンプル数。両方省略した場合は 4001 点。
+            dt_s で時刻の刻み [s] を指定する。省略時は 0.01 秒。終点は duration_s にそろえる。
 
     Returns:
         時刻、関節状態、手先の終点を格納した JointTrajectory。
@@ -47,11 +47,9 @@ def plan_joint_trajectory(body, joint_names, settings, *, samples=None):
     tip = body.link(settings['tip_link'])
     if tip is None:
         raise ValueError(f"手先リンク {settings['tip_link']} が Body にありません。")
-    duration = float(settings['duration_s'])
-    if not np.isfinite(duration) or duration <= 0.:
-        raise ValueError('動作時間は正の有限値にしてください。')
+    time = make_time_grid(settings['duration_s'], settings.get('dt_s', DEFAULT_DT_S))
+    duration = float(time[-1])
     start = _angles(settings, 'start_rad', joint_names)
-    time = _time_grid(duration, settings, samples)
     if 'target_m' in settings:
         target = np.asarray(settings['target_m'], dtype=float)
         if target.shape != (3,) or not np.isfinite(target).all():
@@ -69,29 +67,6 @@ def plan_joint_trajectory(body, joint_names, settings, *, samples=None):
     qd = 140*s**3 * (1-s)**3 * change / duration
     qdd = 420*s**2 * (1-s)**2 * (1-2*s) * change / duration**2
     return JointTrajectory(time, q, qd, qdd, target)
-
-
-def _time_grid(duration, settings, samples):
-    """終点を含む時刻列を、時間刻みまたはサンプル数から作る。"""
-    if samples is not None or 'dt_s' not in settings:
-        count = 4001 if samples is None else samples
-        if count < 2:
-            raise ValueError('サンプル数は2以上にしてください。')
-        return np.linspace(0., duration, count)
-
-    try:
-        dt = float(settings['dt_s'])
-    except (TypeError, ValueError) as error:
-        raise ValueError('dt_s は正の有限値にしてください。') from error
-    if not np.isfinite(dt) or dt <= 0.:
-        raise ValueError('dt_s は正の有限値にしてください。')
-    intervals = duration / dt
-    if not np.isfinite(intervals):
-        raise ValueError('動作時間に対して dt_s が小さすぎます。')
-    nearest = round(intervals)
-    if nearest >= 1 and isclose(intervals, nearest, rel_tol=1e-12):
-        return np.linspace(0., duration, nearest + 1)
-    return np.append(np.arange(0., duration, dt), duration)
 
 
 def _angles(settings, key, joint_names):
