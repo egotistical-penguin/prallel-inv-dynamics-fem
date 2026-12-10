@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parallel-inverse-dynamics-fem"
+version = "0.1.0"
+description = "Nodal-force inverse dynamics for rigid and flexible link systems"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[tool.setuptools]
+package-dir = {parallel_inverse_dynamics = "."}
+packages = ["parallel_inverse_dynamics", "parallel_inverse_dynamics.fem"]
