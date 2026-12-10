@@ -47,6 +47,8 @@ Choreonoid は起動時に0秒を表示します。タイムバーで姿勢を�
 
 ## Python から使う
 
+使う機能のパッケージから直接 import します。
+
 `compare_body_motion()` に `.body`、材質・断面の JSON、軌道の JSON を渡すと、剛体・柔軟の結果を配列で取得できます。MG996R の設定を使う最小例です。
 
 ```python
@@ -64,7 +66,7 @@ print(run.model.joint_names)
 print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 ```
 
-各結果の `tau` は時刻 × 関節の順です。時刻と目標の関節状態は `run.trajectory`、世界座標系の手先弾性変位 [m] は `run.tip_displacement` で参照できます。保存する場合は `motion_comparison.comparison_output` の `save_torque_csv()`、`save_replay_data()`、`plot_joint_torques()` に `run` と保存先を渡します。
+各結果の `tau` は時刻 × 関節の順です。時刻と目標の関節状態は `run.trajectory`、世界座標系の手先弾性変位 [m] は `run.tip_displacement` で参照できます。保存する場合は `parallel_inverse_dynamics.motion_comparison` の `save_torque_csv()`、`save_replay_data()`、`plot_joint_torques()` に `run` と保存先を渡します。
 
 ### 自分の Body や軌道で計算する
 
@@ -74,7 +76,11 @@ print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 
 `ChoreonoidFEM.load(path, beams)` に `.body` と、リンク名から `BodyBeam` への辞書を渡します。各はりはリンク原点から始まります。子の取付位置が複数ある場合は `end_link`、子リンクがなく先端座標で指定する場合は `tip` を使います。剛体・柔軟の比較は `compare(time, q, qd, qdd)` で実行し、関節の並びは `joint_names` で確認できます。
 
-標準モデルの対象は、小さな弾性ひずみを持つはりと、固定基底のツリー機構です。回転・直動・固定関節を扱えます。剛体トルクだけが必要な場合は `from_choreonoid_body()` と `inverse_dynamics()` を使えます。
+標準モデルの対象は、小さな弾性ひずみを持つはりと、固定基底のツリー機構です。回転・直動・固定関節を扱えます。剛体トルクを計算する場合は、`rigid_dynamics` の API を使います。
+
+```python
+from parallel_inverse_dynamics.rigid_dynamics import from_choreonoid_body, inverse_dynamics
+```
 
 ## ファイルの役割
 
@@ -86,7 +92,6 @@ print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 
 | ファイル | 役割 |
 | --- | --- |
-| `__init__.py` | 剛体計算用の公開 API。 |
 | `fem/__init__.py` | FEM の公開 API。 |
 | `fem/beam_element.py` | はりの断面、形状関数、要素質量・剛性行列。 |
 | `fem/choreonoid_fem_model.py` | Body の接続・取付位置からはりメッシュを作り、剛体・柔軟条件を比較。 |

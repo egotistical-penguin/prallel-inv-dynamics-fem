@@ -5,9 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-from parallel_inverse_dynamics.motion_comparison import compare_body_motion
-from parallel_inverse_dynamics.motion_comparison.comparison_output import (
-    plot_joint_torques, save_replay_data, save_torque_csv,
+from parallel_inverse_dynamics.motion_comparison import (
+    compare_body_motion, plot_joint_torques, save_replay_data, save_torque_csv,
 )
 
 
