@@ -7,7 +7,7 @@ from numbers import Integral
 import numpy as np
 from numpy.typing import ArrayLike
 
-from .model import Model, _skew
+from .rigid_link_model import Model, _skew
 
 
 @dataclass(frozen=True)

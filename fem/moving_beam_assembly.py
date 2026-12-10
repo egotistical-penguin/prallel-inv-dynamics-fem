@@ -2,9 +2,9 @@
 
 import numpy as np
 
-from ..model import _array, _skew
-from .beam import _beam_frame, beam_matrices
-from .isobe import IsobeAssembly
+from ..rigid_link_model import _array, _skew
+from .beam_element import _beam_frame, beam_matrices
+from .isobe_trajectory_solver import IsobeAssembly
 
 
 def _rotation_vectors(angles):

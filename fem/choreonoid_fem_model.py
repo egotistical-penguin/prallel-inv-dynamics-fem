@@ -5,14 +5,14 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import ArrayLike
 
-from ..choreonoid import from_choreonoid_body
-from ..model import _array, _skew
-from ..solver import _broadcast, _matvec, _transpose
-from .beam import BeamSection
-from .flexible import BeamElement
-from .inverse import _world_kinematics
-from .isobe import IsobeResult, IsobeStep, solve_isobe_trajectory
-from .trajectory_beams import BeamTrajectoryAssembly, _rotation_vectors, _spatial_rotation_increments
+from ..choreonoid_body_adapter import from_choreonoid_body
+from ..rigid_link_model import _array, _skew
+from ..rigid_inverse_dynamics import _broadcast, _matvec, _transpose
+from .beam_element import BeamSection
+from .flexible_beam_solver import BeamElement
+from .nodal_inverse_dynamics import _world_kinematics
+from .isobe_trajectory_solver import IsobeResult, IsobeStep, solve_isobe_trajectory
+from .moving_beam_assembly import BeamTrajectoryAssembly, _rotation_vectors, _spatial_rotation_increments
 
 
 _GEOMETRY_TOLERANCE = 1.e-9

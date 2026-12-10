@@ -1,8 +1,10 @@
 {
   "duration_s": 5.0,
+  "ramp_s": 0.5,
   "tip_link": "Gripper",
   "start_rad": {"S4": 0.0, "S3": 0.0, "S2": 0.0, "S1": 0.0, "S0": 0.0},
   "target_m": [0.047093416, 0.21764792, 0.32],
   "position_joints": ["S4", "S3", "S2"],
+  "prealign_joints": ["S4"],
   "ik_seed_rad": {"S4": 1.3, "S3": 1.4, "S2": -1.4}
 }

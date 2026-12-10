@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..model import _array
-from .flexible import newmark_acceleration
-from .inverse import project_nodal_effort
+from ..rigid_link_model import _array
+from .flexible_beam_solver import newmark_acceleration
+from .nodal_inverse_dynamics import project_nodal_effort
 
 
 @dataclass(frozen=True)

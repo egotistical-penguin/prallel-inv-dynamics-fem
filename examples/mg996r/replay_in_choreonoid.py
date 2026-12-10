@@ -8,7 +8,10 @@ from cnoid import Base, BodyPlugin, Util
 
 
 directory = Path(os.environ.get('MG996R_ARM_DATA', Path(__file__).resolve().parent / 'results'))
-with np.load(directory / 'mg996r_motion.npz') as trajectory:
+trajectory_file = directory / 'mg996r_choreonoid_replay.npz'
+if not trajectory_file.is_file():
+    trajectory_file = directory / 'mg996r_motion.npz'
+with np.load(trajectory_file) as trajectory:
     time = trajectory['time']
     q = trajectory['q']
     nominal = trajectory['nodes']

@@ -5,8 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 
-from ..model import _array
-from .beam import BeamSection, _beam_frame, beam_matrices
+from ..rigid_link_model import _array
+from .beam_element import BeamSection, _beam_frame, beam_matrices
 
 
 @dataclass(frozen=True)

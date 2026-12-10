@@ -1,6 +1,6 @@
 """Choreonoid Body のリンクと関節を剛体計算用に変換する。"""
 
-from .model import Link, Model
+from .rigid_link_model import Link, Model
 
 
 def from_choreonoid_body(body) -> Model:

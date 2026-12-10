@@ -5,9 +5,9 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 
-from ..model import Model, _array
-from ..solver import _broadcast, _joint_poses, _matvec, _transpose
-from .beam import BeamSection, _interpolation, _XI
+from ..rigid_link_model import Model, _array
+from ..rigid_inverse_dynamics import _broadcast, _joint_poses, _matvec, _transpose
+from .beam_element import BeamSection, _interpolation, _XI
 
 
 @dataclass(frozen=True)
