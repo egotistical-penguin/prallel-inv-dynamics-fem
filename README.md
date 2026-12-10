@@ -31,7 +31,9 @@ python3 -m parallel_inverse_dynamics.examples.mg996r.compare_joint_torques --plo
 
 `cartesian_line_trajectory.json` で手先の目標座標 [m]、開始関節角 [rad]、移動時間 [s] を指定します。配布例の `target_m` は卓上アームの目標 `[0.047093416, 0.21764792, 0.32]` m です。
 
-初期姿勢の手先位置から目標までを世界座標系の直線で結び、各時刻で Body を使った位置逆運動学を解きます。配布例では手先位置を保ったまま S4 を進行方向にそろえてから、5秒間の直線運動を始めます。始終端は0.5秒ずつ加減速し、中央4秒の手先速度は一定です。S1・S0 は開始角を維持します。既定の8,001サンプルでは、時間刻みは0.625 msです。
+初期姿勢の手先位置から目標までを世界座標系の直線で結び、各時刻で Body を使った位置逆運動学を解きます。配布例では手先位置を保ったまま S4 を進行方向にそろえてから、5秒間の直線運動を始めます。始終端は0.5秒ずつ加減速し、中央4秒の手先速度は一定です。S1・S0 は開始角を維持します。
+
+軌道設定の `dt_s` が時間刻み [s] です。配布例では 0.000625 秒（0.625 ms）刻みで、軌道の計算と Newmark 積分に同じ時刻列を使います。動作時間を刻みで割り切れない場合は最後の区間だけ短くします。`--samples` を渡すと、従来どおりサンプル数を指定できます。
 
 剛体・柔軟条件のトルク CSV と再生データは `examples/mg996r/results/` に出力します。`--plot` の比較グラフは左列が剛体、右列が柔軟リンクで、各関節の左右は同じ縦軸を使います。`mg996r_joint_torques.csv`、`mg996r_joint_torque_comparison.png`、`mg996r_choreonoid_replay.npz` が各出力ファイルです。`--body`、`--sections`、`--motion`、`--output` で入出力先を変更できます。
 
@@ -57,7 +59,6 @@ run = compare_body_motion(
     example / "MG996R_Tabletop_5DOF.body",
     example / "link_materials_and_sections.json",
     example / "cartesian_line_trajectory.json",
-    samples=8001,
 )
 print(run.model.joint_names)
 print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)

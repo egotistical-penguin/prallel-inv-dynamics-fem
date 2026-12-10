@@ -17,7 +17,7 @@ DATA_DIR = Path(__file__).resolve().parent
 def main():
     """入力を選び、ライブラリで比較を実行して結果を保存する。"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--samples', type=int, default=8001, help='始点と終点を含むサンプル数 (既定値 8001)')
+    parser.add_argument('--samples', type=int, help='時間刻みの設定を上書きするサンプル数')
     parser.add_argument('--body', type=Path, default=DATA_DIR / 'MG996R_Tabletop_5DOF.body',
                         help='Choreonoid の Body ファイル')
     parser.add_argument('--sections', type=Path, default=DATA_DIR / 'link_materials_and_sections.json',
