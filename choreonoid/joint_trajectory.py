@@ -33,8 +33,10 @@ def plan_joint_trajectory(body, joint_names, settings):
         body: Choreonoid の Body。基底姿勢は固定し、計算には複製を使う。
         joint_names: 結果の配列で使う関節名の並び。
         settings: tip_link、duration_s、start_rad を含む設定辞書。
-            直線軌道では target_m と、手先に至る回転関節の position_joints を指定する。
-            prealign_joints の向きをそろえる時間を prealign_s [s] で指定する。
+            手先位置を目標にする場合は target_m と、IK で使う position_joints を指定する。
+            interpolation が joint の場合は終点の関節角へ各関節を等速で補間する。
+            cartesian（既定値）の場合は手先の直線上の各時刻で IK を解く。
+            直線軌道では prealign_joints の向きをそろえる時間を prealign_s [s] で指定できる。
             正の値を指定すると、手先を始点に保ったまま、動作時間の冒頭で整列する。
             関節補間では goal_rad に全関節の目標変位を指定する。
             dt_s で時刻の刻み [s] を指定する。省略時は 0.01 秒。終点は duration_s にそろえる。
@@ -56,7 +58,7 @@ def plan_joint_trajectory(body, joint_names, settings):
         target = np.asarray(settings['target_m'], dtype=float)
         if target.shape != (3,) or not np.isfinite(target).all():
             raise ValueError('target_m は世界座標系の有限な [x, y, z] にしてください。')
-        q, qd, qdd = _cartesian_trajectory(body, tip, joint_names, time, start, target, settings)
+        q, qd, qdd = _trajectory_to_target(body, tip, joint_names, time, start, target, settings)
         return JointTrajectory(time, q, qd, qdd, target)
 
     # 旧形式の関節目標を指定した設定は、従来の7次補間を使う。
@@ -117,7 +119,7 @@ def _solve_position_ik(body, tip, joints, active, drivers, target, guess):
                 break
         else:
             break
-    raise ValueError('手先位置に到達できません。直線経路、使用関節、または IK 初期角を確認してください。')
+    raise ValueError('手先位置に到達できません。目標軌道、使用関節、または IK 初期角を確認してください。')
 
 
 def _line_progress(time, ramp):
@@ -138,8 +140,11 @@ def _line_progress(time, ramp):
     return position, velocity, acceleration
 
 
-def _cartesian_trajectory(body, tip, joint_names, time, start, target, settings):
-    """手先を始点から終点まで直線上で動かすための関節状態を求める。"""
+def _trajectory_to_target(body, tip, joint_names, time, start, target, settings):
+    """手先の終点を満たす関節軌道を、指定した補間方法で求める。"""
+    interpolation = settings.get('interpolation', 'cartesian')
+    if interpolation not in ('cartesian', 'joint'):
+        raise ValueError('interpolation は cartesian または joint にしてください。')
     active_names = tuple(settings['position_joints'])
     if not active_names or len(set(active_names)) != len(active_names) or not set(active_names) <= set(joint_names):
         raise ValueError('position_joints は Body にある重複しない関節名にしてください。')
@@ -161,9 +166,15 @@ def _cartesian_trajectory(body, tip, joint_names, time, start, target, settings)
         guess[joint_names.index(name)] = angle
     if not np.isfinite(guess).all():
         raise ValueError('IK の初期角は有限値にしてください。')
+    goal = _solve_position_ik(body, tip, joints, active, drivers, target, guess)
+    if interpolation == 'joint':
+        speed = (goal - start) / time[-1]
+        q = start + time[:, None] * speed
+        q[-1] = goal
+        return q, np.broadcast_to(speed, q.shape).copy(), np.zeros_like(q)
+
     _set_pose(body, joints, start)
     first = np.asarray(tip.p).copy()
-    goal = _solve_position_ik(body, tip, joints, active, drivers, target, guess)
     prealign = tuple(settings.get('prealign_joints', ()))
     if not set(prealign) <= set(active_names):
         raise ValueError('prealign_joints は position_joints に含まれる関節にしてください。')

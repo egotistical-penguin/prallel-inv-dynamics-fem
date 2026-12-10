@@ -29,9 +29,9 @@ python3 -m parallel_inverse_dynamics.examples.mg996r.compare_joint_torques --plo
 
 `link_materials_and_sections.json` の `materials` に密度・ヤング率・ポアソン比を定義し、`sections` に角パイプ寸法を定義します。各 `beams.<リンク名>` が `material` と `section` を個別に選びます。配布例は全リンクで6061-T6を使用します。
 
-`cartesian_line_trajectory.json` で手先の目標座標 [m]、開始関節角 [rad]、移動時間 [s] を指定します。配布例の `target_m` は卓上アームの目標 `[0.047093416, 0.21764792, 0.32]` m です。
+`mg996r_trajectory.json` で手先の目標座標 [m]、開始関節角 [rad]、移動時間 [s] を指定します。配布例の `target_m` は卓上アームの目標 `[0.047093416, 0.21764792, 0.32]` m です。
 
-配布例は全関節が 0° の姿勢から始まります。最初の0.5秒（`prealign_s`）は、手先位置を保ったまま S4 を目標方向にそろえます。続く4.5秒は手先を世界座標の直線に沿って移動させ、各時刻の関節角を Body の位置逆運動学で求めます。直線区間の両端で0.5秒ずつ加減速し、その間の3.5秒は等速です。S1・S0 は開始角を維持します。
+配布例の `interpolation: joint` は、手先の目標座標で位置逆運動学を解き、全関節が 0° の姿勢から目標角まで同時に補間します。動く関節の角速度は、それぞれの角度の変化量を動作時間で割った値で、5秒の全区間で一定です。S1・S0 は開始角を維持し、手先は曲線を通って目標座標へ到達します。
 
 軌道設定の `dt_s` が時間刻み [s] です。軌道の計算と Newmark 積分は同じ時刻列を使い、動作時間が割り切れなければ最後の区間を短くします。既定値は **0.01 秒**です。磯部・加藤が並列的解法の精度の目安に挙げた毎秒50〜100ステップのうち、細かい側を選びました。対象モデルの数値精度は、刻みを半分にした結果と比較できます。 [磯部・加藤 (2007), p. 627](https://doi.org/10.7210/jrsj.25.625)
 
@@ -58,7 +58,7 @@ example = Path("parallel_inverse_dynamics/examples/mg996r")
 run = compare_body_motion(
     example / "MG996R_Tabletop_5DOF.body",
     example / "link_materials_and_sections.json",
-    example / "cartesian_line_trajectory.json",
+    example / "mg996r_trajectory.json",
 )
 print(run.model.joint_names)
 print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
@@ -68,7 +68,7 @@ print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 
 ### 自分の Body や軌道で計算する
 
-上の例の3つのパスを差し替えます。材質・断面 JSON のリンク名と、軌道 JSON の `tip_link` や関節名は、使用する Body に合わせてください。手先直線の位置 IK に使う関節は `position_joints` で選びます。
+上の例の3つのパスを差し替えます。材質・断面 JSON のリンク名と、軌道 JSON の `tip_link` や関節名は、使用する Body に合わせてください。位置 IK に使う関節は `position_joints` で選びます。`interpolation: cartesian` を指定すると、手先の直線上の各時刻で位置 IK を解きます。
 
 関節の軌道をすでに持っていれば、FEM API に時刻・変位・速度・加速度を直接渡せます。
 
@@ -102,7 +102,7 @@ print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 | `examples/isobe_two_link_demo.py` | Body に依存しない2リンクの小さな実行例。 |
 | `MG996R_Tabletop_5DOF.body` | 卓上アームの形状、関節、部品の質量・慣性。 |
 | `link_materials_and_sections.json` | リンク別に指定する材質、角パイプ断面と減衰。 |
-| `cartesian_line_trajectory.json` | 手先の目標座標、関節の開始角、動作時間、加減速時間。 |
+| `mg996r_trajectory.json` | 手先の目標座標、関節の開始角、動作時間、加減速時間。 |
 | `compare_joint_torques.py` | MG996R の入力を選び、比較計算と保存を呼び出す。 |
 | `replay_in_choreonoid.py` | MG996R の再生データを開き、カメラを設定する。 |
 

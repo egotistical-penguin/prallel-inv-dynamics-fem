@@ -21,7 +21,7 @@ def main():
                         help='Choreonoid の Body ファイル')
     parser.add_argument('--sections', type=Path, default=DATA_DIR / 'link_materials_and_sections.json',
                         help='リンク別の材質・はり断面・減衰の JSON')
-    parser.add_argument('--motion', type=Path, default=DATA_DIR / 'cartesian_line_trajectory.json',
+    parser.add_argument('--motion', type=Path, default=DATA_DIR / 'mg996r_trajectory.json',
                         help='手先の始点・目標・動作時間の JSON')
     parser.add_argument('--output', type=Path, default=DATA_DIR / 'results', help='CSV と再生データの保存先')
     parser.add_argument('--plot', action='store_true', help='トルク比較グラフも PNG で保存')
