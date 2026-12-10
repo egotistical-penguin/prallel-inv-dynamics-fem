@@ -34,6 +34,8 @@ def plan_joint_trajectory(body, joint_names, settings):
         joint_names: 結果の配列で使う関節名の並び。
         settings: tip_link、duration_s、start_rad を含む設定辞書。
             直線軌道では target_m と、手先に至る回転関節の position_joints を指定する。
+            prealign_joints の向きをそろえる時間を prealign_s [s] で指定する。
+            正の値を指定すると、手先を始点に保ったまま、動作時間の冒頭で整列する。
             関節補間では goal_rad に全関節の目標変位を指定する。
             dt_s で時刻の刻み [s] を指定する。省略時は 0.01 秒。終点は duration_s にそろえる。
 
@@ -61,12 +63,18 @@ def plan_joint_trajectory(body, joint_names, settings):
     goal = _angles(settings, 'goal_rad', joint_names)
     _set_pose(body, [body.link(name) for name in joint_names], goal)
     target = np.asarray(tip.p).copy()
+    q, qd, qdd = _smooth_joint_motion(time, duration, start, goal)
+    return JointTrajectory(time, q, qd, qdd, target)
+
+
+def _smooth_joint_motion(time, duration, start, goal):
+    """両端の速度・加速度がゼロになる7次補間で関節軌道を求める。"""
     s = time[:, None] / duration
     change = goal - start
     q = start + s**4 * (35 - 84*s + 70*s**2 - 20*s**3) * change
     qd = 140*s**3 * (1-s)**3 * change / duration
     qdd = 420*s**2 * (1-s)**2 * (1-2*s) * change / duration**2
-    return JointTrajectory(time, q, qd, qdd, target)
+    return q, qd, qdd
 
 
 def _angles(settings, key, joint_names):
@@ -159,21 +167,35 @@ def _cartesian_trajectory(body, tip, joint_names, time, start, target, settings)
     prealign = tuple(settings.get('prealign_joints', ()))
     if not set(prealign) <= set(active_names):
         raise ValueError('prealign_joints は position_joints に含まれる関節にしてください。')
+    prealign_s = float(settings.get('prealign_s', 0.))
+    if not 0. <= prealign_s < time[-1] or (prealign_s > 0. and not prealign):
+        raise ValueError('prealign_s は動作時間未満とし、正の場合は prealign_joints を指定してください。')
     align_indices = [joint_names.index(name) for name in prealign]
-    start[align_indices] = goal[align_indices]
-    _set_pose(body, joints, start)
+    aligned = start.copy()
+    aligned[align_indices] = goal[align_indices]
+    _set_pose(body, joints, aligned)
     if np.linalg.norm(tip.p - first) > 1e-10:
         raise ValueError('基部の事前整列で手先の始点が動きます。prealign_joints を確認してください。')
 
-    fraction, speed, acceleration = _line_progress(time, float(settings.get('ramp_s', 0.5)))
+    motion_time = np.maximum(time - prealign_s, 0.)
+    fraction, speed, acceleration = _line_progress(motion_time, float(settings.get('ramp_s', 0.5)))
     segment = target - first
     points = first + fraction[:, None] * segment
     q = np.empty((len(time), len(joints)))
-    q[0], q[-1] = start, goal
+    q[0], q[-1] = aligned, goal
     qd = np.zeros_like(q)
     qdd = np.zeros_like(q)
+    first_motion = np.searchsorted(time, prealign_s, side='right')
+    if prealign_s > 0.:
+        turning = slice(0, first_motion)
+        q[turning], qd[turning], qdd[turning] = _smooth_joint_motion(time[turning], prealign_s, start, aligned)
+        for angles in q[turning]:
+            _set_pose(body, joints, angles)
+            if np.linalg.norm(tip.p - first) > 1e-10:
+                raise ValueError('事前整列の途中で手先が移動します。prealign_joints を確認してください。')
+
     # 終点から戻る順序で同じ肘の解を追い、直立特異点に近づける。
-    for i in range(len(time)-2, 0, -1):
+    for i in range(len(time)-2, first_motion-1, -1):
         q[i] = _solve_position_ik(body, tip, joints, active, drivers, points[i], q[i+1])
         jacobian = _position_jacobian(drivers, tip.p)
         qd[i, active] = np.linalg.lstsq(jacobian, speed[i] * segment, rcond=1e-10)[0]

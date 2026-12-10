@@ -85,7 +85,7 @@ class FlexibleBodyReplay:
         bar.setTimeRange(float(self._time[0]), float(self._time[-1]))
         bar.setFrameRate(100.)
         self._connection = bar.sigTimeChanged.connect(self._update)
-        bar.setTime(float(self._time[peak]))
+        bar.setTime(float(self._time[0]))
         self._update(bar.time)
 
     def _update(self, time):
