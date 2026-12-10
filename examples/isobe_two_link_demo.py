@@ -2,11 +2,9 @@
 
 import numpy as np
 
-from .beam_element import BeamSection
-from .flexible_beam_solver import BeamElement
-from .nodal_inverse_dynamics import revolute_nodal_jacobian
-from .isobe_trajectory_solver import solve_isobe_trajectory
-from .moving_beam_assembly import BeamTrajectoryAssembly
+from parallel_inverse_dynamics.fem import (
+    BeamElement, BeamSection, BeamTrajectoryAssembly, revolute_nodal_jacobian, solve_isobe_trajectory,
+)
 
 
 def demo(samples=401):

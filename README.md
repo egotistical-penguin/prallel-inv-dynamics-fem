@@ -2,14 +2,28 @@
 
 磯部・加藤の節点力を用いた逆動力学を Python と NumPy で実装しています。目標運動から弾性変形を計算し、節点力を関節トルク・力に換算します。直列と分岐の違いは、要素を組み立てるときの接続データで表します。
 
-## MG996R 例を実行する
+## はじめに
 
-Python 3.10 以降、NumPy、Choreonoid の `cnoid` Python バインディングを使います。グラフも出力する場合は Matplotlib を使います。下記は親ディレクトリでの実行例です。取得済みの場合は `git clone` の行を省略してください。
+Python 3.10 以降と NumPy を用意します。以下のコマンドは、`parallel_inverse_dynamics/` の親ディレクトリで実行します。取得済みの場合は `git clone` の行を省略してください。
 
 ```sh
 git clone https://github.com/egotistical-penguin/prallel-inv-dynamics-fem.git parallel_inverse_dynamics
-python3 -B -m parallel_inverse_dynamics.examples.mg996r.compare_joint_torques --plot
+python3 -m parallel_inverse_dynamics.examples.isobe_two_link_demo
 ```
+
+2リンクの例では、手先の最大たわみ、剛体と柔軟リンクの最大トルク差、増分型運動方程式の残差が表示されます。この例は NumPy だけで実行できます。
+
+## MG996R 5関節アームを実行する
+
+Choreonoid の `cnoid` Python バインディングを利用できる環境で実行します。`--plot` を使う場合は Matplotlib も用意してください。
+
+```sh
+python3 -m parallel_inverse_dynamics.examples.mg996r.compare_joint_torques --plot
+```
+
+利用できる引数は `python3 -m parallel_inverse_dynamics.examples.mg996r.compare_joint_torques --help` で確認できます。
+
+`compare_joint_torques.py` は Choreonoid の Python API を Body の読み込みと運動学に使い、トルクと弾性変形をライブラリで全時刻分まとめて計算します。Choreonoid の GUI を開かずに実行できます。
 
 `examples/mg996r/` の `.body` からリンク・関節の接続、軸、取付位置、モーターや手先の質量・慣性を取得します。部材長は取付位置から求めます。はりに指定したリンクでは材質と断面から分布質量を求め、サーボなどは `.body` の剛体部品として扱います。
 
@@ -23,9 +37,36 @@ python3 -B -m parallel_inverse_dynamics.examples.mg996r.compare_joint_torques --
 choreonoid --python "$PWD/parallel_inverse_dynamics/examples/mg996r/replay_in_choreonoid.py"
 ```
 
+`replay_in_choreonoid.py` は、計算済みの関節軌道と弾性変形を `mg996r_choreonoid_replay.npz` から読み込みます。CSV は時系列データの確認・分析に使えます。
+
 Choreonoid のタイムバーで姿勢を再生すると、手先のたわみがタイトルに mm で表示されます。アイテム一覧で `FEM flexible centerline (actual scale)` をチェックすると柔軟リンクの中心線を実寸で重ねます。`--output` を変更した場合は、起動時に `MG996R_ARM_DATA` に出力ディレクトリを指定します。
 
-## 別の Body に使う
+## Python から使う
+
+`compare_body_motion()` に `.body`、材質・断面の JSON、軌道の JSON を渡すと、剛体・柔軟の結果を配列で取得できます。MG996R の設定を使う最小例です。
+
+```python
+from pathlib import Path
+
+from parallel_inverse_dynamics.choreonoid import compare_body_motion
+
+example = Path("parallel_inverse_dynamics/examples/mg996r")
+run = compare_body_motion(
+    example / "MG996R_Tabletop_5DOF.body",
+    example / "link_materials_and_sections.json",
+    example / "cartesian_line_trajectory.json",
+)
+print(run.model.joint_names)
+print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
+```
+
+各結果の `tau` は時刻 × 関節の順です。時刻と目標の関節状態は `run.trajectory`、世界座標系の手先弾性変位 [m] は `run.tip_displacement` で参照できます。保存する場合は `choreonoid.comparison_output` の `save_torque_csv()`、`save_replay_data()`、`plot_joint_torques()` に `run` と保存先を渡します。
+
+### 自分の Body や軌道で計算する
+
+上の例の3つのパスを差し替えます。材質・断面 JSON のリンク名と、軌道 JSON の `tip_link` や関節名は、使用する Body に合わせてください。手先直線の位置 IK に使う関節は `position_joints` で選びます。
+
+関節の軌道をすでに持っていれば、FEM API に時刻・変位・速度・加速度を直接渡せます。
 
 `ChoreonoidFEM.load(path, beams)` に `.body` と、リンク名から `BodyBeam` への辞書を渡します。各はりはリンク原点から始まります。子の取付位置が複数ある場合は `end_link`、子リンクがなく先端座標で指定する場合は `tip` を使います。剛体・柔軟の比較は `compare(time, q, qd, qdd)` で実行し、関節の並びは `joint_names` で確認できます。
 
@@ -33,24 +74,32 @@ Choreonoid のタイムバーで姿勢を再生すると、手先のたわみが
 
 ## ファイルの役割
 
+`fem/` は有限要素計算、`choreonoid/` は Body を使った計算と再生、`examples/` はその実行例です。
+
 | ファイル | 役割 |
 | --- | --- |
 | `__init__.py` / `fem/__init__.py` | 剛体 API / FEM API の公開窓口。 |
 | `rigid_link_model.py` | 剛体リンク、慣性、ツリー構造の定義と検査。 |
+| `choreonoid/__init__.py` | Body と設定から計算する API の公開窓口。 |
+| `choreonoid/joint_trajectory.py` | 手先の直線軌道から関節変位・速度・加速度を計画。 |
+| `choreonoid/flexible_replay.py` | 保存した剛体姿勢と FEM 中心線を Choreonoid で再生。 |
 | `choreonoid_body_adapter.py` | Choreonoid Body を剛体計算用のモデルに変換。 |
 | `rigid_inverse_dynamics.py` | 剛体の Newton–Euler 逆動力学。 |
+| `choreonoid/body_motion_comparison.py` | Body と設定を読み、同一軌道の剛体・柔軟トルクを比較。 |
+| `choreonoid/beam_section_config.py` | 材質・断面の JSON を、リンク別のはり設定に変換。 |
+| `choreonoid/comparison_output.py` | 比較結果を CSV、再生用 NPZ、グラフに保存。 |
 | `fem/choreonoid_fem_model.py` | Body の接続・取付位置からはりメッシュを作り、剛体・柔軟条件を比較。 |
 | `fem/beam_element.py` | はりの断面、形状関数、要素質量・剛性行列。 |
 | `fem/moving_beam_assembly.py` | 時刻ごとの要素座標で質量・剛性・減衰・内力を組み立てる。 |
 | `fem/isobe_trajectory_solver.py` | Newmark 法で変形増分を解き、合成軌道と節点力を求める。 |
 | `fem/nodal_inverse_dynamics.py` | 目標運動の運動学、節点ヤコビアン、トルクへの換算。 |
 | `fem/flexible_beam_solver.py` | 固定参照配置のはり組み立てと弾性計算。 |
-| `fem/isobe_two_link_demo.py` | Body に依存しない2リンクの小さな実行例。 |
+| `examples/isobe_two_link_demo.py` | Body に依存しない2リンクの小さな実行例。 |
 | `MG996R_Tabletop_5DOF.body` | 卓上アームの形状、関節、部品の質量・慣性。 |
 | `link_materials_and_sections.json` | リンク別に指定する材質、角パイプ断面と減衰。 |
 | `cartesian_line_trajectory.json` | 手先の目標座標、関節の開始角、動作時間、加減速時間。 |
-| `compare_joint_torques.py` | 比較計算、トルク CSV、再生データ、グラフの出力。 |
-| `replay_in_choreonoid.py` | Choreonoid での剛体姿勢と FEM 中心線の再生。 |
+| `compare_joint_torques.py` | MG996R の入力を選び、比較計算と保存を呼び出す。 |
+| `replay_in_choreonoid.py` | MG996R の再生データを開き、カメラを設定する。 |
 
 ## 参考文献
 
