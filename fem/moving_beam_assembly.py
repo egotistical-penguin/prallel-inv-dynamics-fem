@@ -4,6 +4,7 @@ import numpy as np
 
 from ..rigid_dynamics.rigid_link_model import _array, _skew
 from .beam_element import _beam_frame, beam_matrices
+from .geometric_stiffness import BeamGeometricStiffness
 from .isobe_trajectory_solver import IsobeAssembly
 
 
@@ -33,7 +34,8 @@ class BeamTrajectoryAssembly:
 
     回転関節の両側には、同じ位置に別々の節点を置く。弾性自由度は
     ソルバーの ``elastic_basis`` で結合できる。無変形時のはり長さと
-    断面行列は参照メッシュから求める。
+    断面行列は参照メッシュから求める。前ステップの断面力による幾何剛性を
+    材料剛性に加え、現在の目標姿勢で接線剛性を組み立てる。
 
     Args:
         reference_positions: 参照メッシュの世界座標系における節点位置。
@@ -85,8 +87,8 @@ class BeamTrajectoryAssembly:
             frame, length = _beam_frame(positions[end] - positions[start], transverse)
             mass, stiffness = beam_matrices(length, element.section)
             indices = np.r_[6 * start + np.arange(6), 6 * end + np.arange(6)]
-            self._elements.append((start, end, frame[:, 1], np.ix_(indices, indices),
-                                   mass, stiffness, a * mass + b * stiffness))
+            initial_stress = BeamGeometricStiffness(length, element.section)
+            self._elements.append((start, end, frame[:, 1], indices, mass, stiffness, a, b, initial_stress))
 
     def __call__(self, state) -> IsobeAssembly:
         nodes = len(self._reference_positions)
@@ -111,15 +113,18 @@ class BeamTrajectoryAssembly:
         damping = np.zeros_like(mass)
         internal = np.zeros(6 * nodes)
         flat = deformation.ravel()
-        for start, end, reference_y, indices, local_m, local_k, local_c in self._elements:
+        for start, end, reference_y, dofs, local_m, local_k, alpha, beta, initial_stress in self._elements:
             transverse = (rotations[start] + rotations[end]) @ reference_y / 2
             frame, _ = _beam_frame(positions[end] - positions[start], transverse)
             mapping = np.kron(np.eye(4), frame)
-            tangent = mapping @ local_k @ mapping.T
-            mass[indices] += mapping @ local_m @ mapping.T
-            stiffness[indices] += tangent
-            damping[indices] += mapping @ local_c @ mapping.T
-            dofs = indices[0].ravel()
-            # Eq. (16) for sigma = D B u_d in the frame held for this step.
-            internal[dofs] += tangent @ flat[dofs]
+            elastic = mapping.T @ flat[dofs]
+            local_tangent = local_k + initial_stress(elastic)
+            indices = np.ix_(dofs, dofs)
+            world_mass = mapping @ local_m @ mapping.T
+            world_tangent = mapping @ local_tangent @ mapping.T
+            mass[indices] += world_mass
+            stiffness[indices] += world_tangent
+            damping[indices] += alpha * world_mass + beta * world_tangent
+            # 式(16)の内力は材料の断面力から求め、幾何剛性は変形増分の接線に使う。
+            internal[dofs] += mapping @ (local_k @ elastic)
         return IsobeAssembly(mass, stiffness, damping, internal)

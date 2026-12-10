@@ -12,6 +12,7 @@ from .beam_element import BeamSection
 from .flexible_beam_solver import BeamElement
 from .nodal_inverse_dynamics import _world_kinematics
 from .isobe_trajectory_solver import IsobeResult, IsobeStep, solve_isobe_trajectory
+from .ltp_projection import project_ltp_effort
 from .moving_beam_assembly import BeamTrajectoryAssembly, _rotation_vectors, _spatial_rotation_increments
 
 
@@ -261,17 +262,18 @@ class ChoreonoidFEM:
         angular = _matvec(joint_rotation, model._motion[model._joints, :3])
         linear = _matvec(joint_rotation, model._motion[model._joints, 3:])
 
-        def jacobian(total):
-            deformed = self._reference_positions + total[..., :3]
-            correction = _rotation_vectors(total[:, model._joints, 3:] - angular_coords[:, model._joints])
-            w = _matvec(correction, angular)[:, None]
-            v = _matvec(correction, linear)[:, None]
-            lever = deformed[:, :, None] - deformed[:, None, model._joints]
-            v_nodes = v + np.cross(w, lever)
-            w_nodes = np.broadcast_to(w, v_nodes.shape)
-            return _transpose(np.concatenate((v_nodes, w_nodes), axis=-1) * self._influences[..., None])
+        lever = positions[:, :, None] - positions[:, None, model._joints]
+        v_nodes = linear[:, None] + np.cross(angular[:, None], lever)
+        w_nodes = np.broadcast_to(angular[:, None], v_nodes.shape)
+        velocity_map = np.concatenate((v_nodes, w_nodes), axis=-1) * self._influences[..., None]
+        motion_v = np.einsum('tnik,ti->tnk', velocity_map, qd)
 
-        motion_v = np.einsum('tnki,ti->tnk', jacobian(motion), qd)
+        def project_effort(total, required):
+            deformed = self._reference_positions + total[..., :3]
+            elastic_rotation = total[:, :model.nlinks, 3:] - angular_coords[:, :model.nlinks]
+            deformed_rotation = _rotation_vectors(elastic_rotation) @ rotation
+            return project_ltp_effort(model, nodes, deformed, deformed_rotation, required)
+
         w, dw = omega[:, nodes], alpha[:, nodes]
         linear_a = acceleration[:, nodes] + np.cross(dw, arm) + np.cross(w, np.cross(w, arm))
         motion_a = np.concatenate((linear_a, dw), axis=-1)
@@ -297,9 +299,10 @@ class ChoreonoidFEM:
             initial = initial_basis @ np.linalg.solve(initial_basis.T @ first.stiffness @ initial_basis,
                                                        initial_basis.T @ load)
             initial = initial.reshape(motion[0].shape)
-        options = dict(gravity=gravity, external_loads=loads, motion_velocity=motion_v, motion_acceleration=motion_a)
-        rigid = solve_isobe_trajectory(time, motion, assemble, jacobian, fixed_dofs=range(6*len(nodes)), **options)
-        flexible = solve_isobe_trajectory(time, motion, assemble, jacobian, elastic_basis=basis,
+        options = dict(gravity=gravity, external_loads=loads, motion_velocity=motion_v,
+                       motion_acceleration=motion_a, joint_projection=project_effort)
+        rigid = solve_isobe_trajectory(time, motion, assemble, fixed_dofs=range(6*len(nodes)), **options)
+        flexible = solve_isobe_trajectory(time, motion, assemble, elastic_basis=basis,
                                          initial_elastic_displacement=initial, **options)
         armature = model._armature * qdd
         return BodyFEMResult(replace(rigid, tau=rigid.tau + armature),

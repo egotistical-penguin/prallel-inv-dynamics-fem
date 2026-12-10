@@ -57,10 +57,9 @@ def _beam_frame(vector, transverse_axis):
     return np.column_stack((x, np.cross(z, x), z)), length
 
 
-def _interpolation(length):
+def _interpolation(length, s=_XI, weights=_GAUSS_WEIGHTS):
     if not np.isfinite(length) or length <= 0:
         raise ValueError('beam length must be finite and positive')
-    s = _XI
     # Value, first derivative, and second derivative of cubic Hermite modes.
     h = np.array([1 - 3*s**2 + 2*s**3, length*(s - 2*s**2 + s**3),
                   3*s**2 - 2*s**3, length*(-s**2 + s**3)]).T
@@ -80,7 +79,7 @@ def _interpolation(length):
     shape[:, 2, [2, 4, 8, 10]] = signs * h
     shape[:, 4, [2, 4, 8, 10]] = -signs * dh
     strain[:, 2, [2, 4, 8, 10]] = -signs * ddh
-    return shape, strain, _GAUSS_WEIGHTS * length / 2
+    return shape, strain, weights * length / 2
 
 
 def beam_matrices(length: float, section: BeamSection) -> tuple[np.ndarray, np.ndarray]:

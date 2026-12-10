@@ -82,6 +82,12 @@ print(run.result.rigid.tau.shape, run.result.flexible.tau.shape)
 from parallel_inverse_dynamics.rigid_dynamics import from_choreonoid_body, inverse_dynamics
 ```
 
+## 剛性とトルク換算
+
+はりの接線剛性は、材料剛性に初期応力による幾何剛性 `∫ Gᵀ S G dx` を加えて組み立てます。前ステップの弾性変位から断面力を求め、軸力による曲げ・ねじり剛性の変化と、曲げモーメントによる曲げ・ねじりの連成を2点積分で評価します。断面力の評価には、目標姿勢に追従する要素座標系と微小弾性ひずみを用います。 [磯部研究室の配布コード](https://www.kz.tsukuba.ac.jp/~isobe/parasol.html)
+
+Body モデルの関節トルクは `LTP` で求めます。先に算出する `P` はリンクと子孫の合力およびリンク原点まわりのモーメント、`T` は各リンク座標系への変換、`L` は取付位置を使った親リンク側へのモーメントの換算です。Body の親子関係に沿って換算し、各関節の運動軸に射影します。 [磯部・加藤 (2007)](https://doi.org/10.7210/jrsj.25.625)
+
 ## ファイルの役割
 
 - `fem/` ははり要素の組み立てと有限要素逆動力学です。
@@ -96,7 +102,9 @@ from parallel_inverse_dynamics.rigid_dynamics import from_choreonoid_body, inver
 | `fem/beam_element.py` | はりの断面、形状関数、要素質量・剛性行列。 |
 | `fem/choreonoid_fem_model.py` | Body の接続・取付位置からはりメッシュを作り、剛体・柔軟条件を比較。 |
 | `fem/flexible_beam_solver.py` | 固定参照配置のはり組み立てと弾性計算。 |
+| `fem/geometric_stiffness.py` | 軸力と曲げモーメントによる幾何剛性。 |
 | `fem/isobe_trajectory_solver.py` | Newmark 法で変形増分を解き、合成軌道と節点力を求める。 |
+| `fem/ltp_projection.py` | Body の節点力・モーメントから LTP で関節駆動力を算出。 |
 | `fem/moving_beam_assembly.py` | 時刻ごとの要素座標で質量・剛性・減衰・内力を組み立てる。 |
 | `fem/nodal_inverse_dynamics.py` | 目標運動の運動学、節点ヤコビアン、トルクへの換算。 |
 | `rigid_dynamics/__init__.py` | 剛体モデルと剛体計算の公開 API。 |

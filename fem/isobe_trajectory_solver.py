@@ -61,7 +61,7 @@ class IsobeResult:
         nodal_force_increments: 隣り合う時刻間の節点慣性力の差分。
         required_nodal_forces: 節点慣性力から既知外力を引いた節点力。
         balance_residual: 増分型運動方程式の残差。全節点自由度を含む。
-        tau: 節点ヤコビアンの列順に並んだ関節駆動力。
+        tau: トルク換算で指定した関節順の駆動力。
     """
 
     displacement: np.ndarray
@@ -107,7 +107,8 @@ def _initial_state(value, shape, name, space=None):
 
 
 def solve_isobe_trajectory(
-    time, motion, assemble, nodal_jacobian, *, fixed_dofs=(), elastic_basis=None,
+    time, motion, assemble, nodal_jacobian=None, *, joint_projection=None,
+    fixed_dofs=(), elastic_basis=None,
     external_loads=None, gravity=(0., 0., -9.81), initial_motion_velocity=None,
     initial_motion_acceleration=None, initial_elastic_displacement=None,
     initial_elastic_velocity=None, motion_velocity=None, motion_acceleration=None,
@@ -119,6 +120,8 @@ def solve_isobe_trajectory(
         motion: 目標変位 (time, nodes, 6)。各節点で並進、回転の順。
         assemble: 現在の IsobeStep を受け取り IsobeAssembly を返す関数。
         nodal_jacobian: 節点ヤコビアンの配列、または合成変位を受け取る関数。
+        joint_projection: 合成変位と節点レンチを受け、関節駆動力 (time, joints) を返す関数。
+            nodal_jacobian と joint_projection のいずれかを指定する。
         fixed_dofs: 弾性変位をゼロに固定する節点自由度の添字。
         elastic_basis: 弾性変位の許容基底。固定行列または時刻添字から得る関数。
         external_loads: 世界座標系での既知の節点外力。[力, モーメント] の順。
@@ -138,6 +141,10 @@ def solve_isobe_trajectory(
     Raises:
         ValueError: 入力同士の整合が取れないか、弾性基底が不正。
     """
+    if (nodal_jacobian is None) == (joint_projection is None):
+        raise ValueError('supply either nodal_jacobian or joint_projection')
+    if joint_projection is not None and not callable(joint_projection):
+        raise ValueError('joint_projection must be callable')
     time = np.asarray(time, dtype=float)
     if time.ndim != 1 or not time.size or not np.isfinite(time).all() or (np.diff(time) <= 0).any():
         raise ValueError('time must be finite and strictly increasing')
@@ -229,9 +236,14 @@ def solve_isobe_trajectory(
 
     displacement = displacement.reshape(motion.shape)
     total = motion + displacement
-    jacobian = nodal_jacobian(total) if callable(nodal_jacobian) else nodal_jacobian
     required = (inertial - loads).reshape(motion.shape)
-    tau = project_nodal_effort(required, jacobian)
+    if joint_projection is None:
+        jacobian = nodal_jacobian(total) if callable(nodal_jacobian) else nodal_jacobian
+        tau = project_nodal_effort(required, jacobian)
+    else:
+        tau = np.asarray(joint_projection(total, required), dtype=float)
+        if tau.ndim != 2 or tau.shape[0] != count or not np.isfinite(tau).all():
+            raise ValueError('joint_projection must return finite values shaped (time, joints)')
     return IsobeResult(total, (prescribed_v + velocity).reshape(motion.shape),
                        (prescribed_a + acceleration).reshape(motion.shape),
                        prescribed_a.reshape(motion.shape), displacement, velocity.reshape(motion.shape),
