@@ -26,6 +26,7 @@ class TabletopRun:
         time: 時刻列 [s]。
         q: 目標関節角 [rad]。
         tip: 手先リンク原点の節点番号。
+        target: 世界座標系で表した手先の目標位置 [m]。
         rigid_body_rnea: Body に記録した慣性値を使った独立照合用トルク。
     """
 
@@ -35,6 +36,7 @@ class TabletopRun:
     time: np.ndarray
     q: np.ndarray
     tip: int
+    target: np.ndarray
     rigid_body_rnea: np.ndarray
 
 
@@ -51,10 +53,18 @@ def read_sections(path):
         ValueError: 肉厚、部材寸法、ポアソン比などの設定が不正。
     """
     config = json.loads(Path(path).read_text(encoding='utf-8'))
-    material = config['material']
-    density, young, poisson = (float(material[key]) for key in ('density_kg_m3', 'young_pa', 'poisson'))
-    if not -1. < poisson < 0.5:
-        raise ValueError('ポアソン比は -1 より大きく 0.5 より小さくしてください。')
+    if 'materials' in config:
+        materials_config = config['materials']
+        default_material = None
+    else:
+        materials_config = {'default': config['material']}
+        default_material = 'default'
+    materials = {}
+    for name, material in materials_config.items():
+        density, young, poisson = (float(material[key]) for key in ('density_kg_m3', 'young_pa', 'poisson'))
+        if not np.isfinite([density, young, poisson]).all() or density <= 0. or young <= 0. or not -1. < poisson < 0.5:
+            raise ValueError(f'{name}: 密度・ヤング率は正、ポアソン比は -1 < ν < 0.5 としてください。')
+        materials[name] = density, young, young / (2 * (1 + poisson))
     sections = {}
     for name, geometry in config['sections'].items():
         outer = float(geometry['outer_mm']) / 1000.
@@ -63,32 +73,106 @@ def read_sections(path):
             raise ValueError(f'{name}: 正方形中空断面は 0 < 2×肉厚 < 外寸 としてください。')
         inner = outer - 2 * wall
         second = (outer**4 - inner**4) / 12.
-        sections[name] = BeamSection(density, outer**2 - inner**2, second, second,
-                                     wall * (outer - wall)**3, young, young / (2 * (1 + poisson)))
-    beams = {name: BodyBeam(sections[item['section']], end_link=item.get('end_link'), tip=item.get('tip'))
-             for name, item in config['beams'].items()}
+        sections[name] = outer**2 - inner**2, second, wall * (outer - wall)**3
+    beams = {}
+    for name, item in config['beams'].items():
+        material_name = item.get('material', default_material)
+        if material_name not in materials or item.get('section') not in sections:
+            raise ValueError(f'{name}: 定義済みの材質名と断面名を指定してください。')
+        density, young, shear = materials[material_name]
+        area, second, torsion = sections[item['section']]
+        section = BeamSection(density, area, second, second, torsion, young, shear)
+        beams[name] = BodyBeam(section, end_link=item.get('end_link'), tip=item.get('tip'))
     damping = config['rayleigh']
     return beams, (float(damping['mass_per_s']), float(damping['stiffness_s']))
 
 
-def _joint_trajectory(settings, joint_names, samples):
+def _angles(settings, key, joint_names):
+    angles = settings[key]
+    if set(angles) != set(joint_names):
+        raise ValueError(f'{key}: Body の関節名と設定の関節名を一致させてください。')
+    values = np.asarray([angles[name] for name in joint_names], dtype=float)
+    if not np.isfinite(values).all():
+        raise ValueError(f'{key}: 関節角は有限値にしてください。')
+    return values
+
+
+def _set_pose(body, joints, angles):
+    for joint, angle in zip(joints, angles):
+        joint.q = angle
+    body.calcForwardKinematics()
+
+
+def _solve_position_ik(body, tip, joint_names, target, start, settings):
+    """Body の幾何と位置ヤコビアンから、手先の目標関節角を求める。"""
+    active_names = tuple(settings['position_joints'])
+    if not active_names or len(set(active_names)) != len(active_names) or not set(active_names) <= set(joint_names):
+        raise ValueError('position_joints は Body にある重複しない関節名にしてください。')
+    ancestors = set()
+    link = tip
+    while link is not None:
+        ancestors.add(link.name)
+        link = link.parent
+    joints = [body.link(name) for name in joint_names]
+    active = np.asarray([joint_names.index(name) for name in active_names], dtype=np.intp)
+    drivers = [joints[i] for i in active]
+    if any(joint.name not in ancestors or joint.jointType != joint.RevoluteJoint for joint in drivers):
+        raise ValueError('位置 IK に使う関節は手先までの経路上にある回転関節にしてください。')
+    seed = settings.get('ik_seed_rad', {})
+    if not set(seed) <= set(active_names):
+        raise ValueError('ik_seed_rad は position_joints に含まれる関節にだけ指定できます。')
+    q = start.copy()
+    for name, angle in seed.items():
+        q[joint_names.index(name)] = angle
+    if not np.isfinite(q).all():
+        raise ValueError('IK の初期角は有限値にしてください。')
+    _set_pose(body, joints, q)
+    for _ in range(100):
+        point = np.asarray(tip.p).copy()
+        error = target - point
+        distance = np.linalg.norm(error)
+        if distance < 1e-10:
+            return q
+        jacobian = np.column_stack([np.cross(joint.R @ joint.jointAxis, point - joint.p) for joint in drivers])
+        step = np.linalg.lstsq(jacobian, error, rcond=1e-8)[0]
+        for scale in (1., 0.5, 0.25, 0.125, 0.0625):
+            candidate = q.copy()
+            candidate[active] += scale * step
+            _set_pose(body, joints, candidate)
+            if np.linalg.norm(target - tip.p) < distance:
+                q = candidate
+                break
+        else:
+            break
+    raise ValueError('手先の目標位置に到達できません。位置、使用関節、または IK 初期角を確認してください。')
+
+
+def _joint_trajectory(settings, body, tip, joint_names, samples):
     duration = float(settings['duration_s'])
     if samples < 2 or not np.isfinite(duration) or duration <= 0.:
         raise ValueError('サンプル数は2以上、動作時間は正の有限値にしてください。')
-    endpoints = []
-    for field in ('start_rad', 'goal_rad'):
-        angles = settings[field]
-        if set(angles) != set(joint_names):
-            raise ValueError(f'{field}: Body の関節名と設定の関節名を一致させてください。')
-        endpoints.append(np.array([angles[name] for name in joint_names], dtype=float))
-    start, goal = endpoints
+    start = _angles(settings, 'start_rad', joint_names)
     time = np.linspace(0., duration, samples)
     s = time[:, None] / duration
+    if 'target_m' in settings:
+        target = np.asarray(settings['target_m'], dtype=float)
+        if target.shape != (3,) or not np.isfinite(target).all():
+            raise ValueError('target_m は世界座標系の有限な [x, y, z] にしてください。')
+        goal = _solve_position_ik(body, tip, joint_names, target, start, settings)
+        change = goal - start
+        # 等速区間を直接評価し、開始・終了時の加減速区間は別に定義する。
+        q = start + s * change
+        return time, q, np.broadcast_to(change / duration, q.shape), np.zeros_like(q), target
+
+    # 旧形式の関節目標を指定した設定は、従来の7次補間を使う。
+    goal = _angles(settings, 'goal_rad', joint_names)
+    _set_pose(body, [body.link(name) for name in joint_names], goal)
+    target = np.asarray(tip.p).copy()
     change = goal - start
     q = start + s**4 * (35 - 84*s + 70*s**2 - 20*s**3) * change
     qd = 140*s**3 * (1-s)**3 * change / duration
     qdd = 420*s**2 * (1-s)**2 * (1-2*s) * change / duration**2
-    return time, q, qd, qdd
+    return time, q, qd, qdd, target
 
 
 def compare_realistic(samples=4001, *, body_file=DATA_DIR / 'MG996R_Tabletop.body',
@@ -99,20 +183,27 @@ def compare_realistic(samples=4001, *, body_file=DATA_DIR / 'MG996R_Tabletop.bod
         samples: 軌道のサンプル数。
         body_file: 関節配置と付加質量を記録した Choreonoid Body。
         section_file: FEM 用の材質、断面、減衰の JSON。
-        motion_file: 関節の開始角度、目標角度、動作時間の JSON。
+        motion_file: 開始関節角、手先の目標座標、動作時間の JSON。
 
     Returns:
         Body を使った計算結果と、CSV・GUI の生成に必要な軌道。
     """
+    from cnoid import Body
+
     body_file = Path(body_file).resolve()
     beams, rayleigh = read_sections(section_file)
-    arm = ChoreonoidFEM.load(body_file, beams)
+    body = Body.BodyLoader().load(str(body_file))
+    if body is None:
+        raise ValueError(f'Body モデルを読み込めません: {body_file}')
+    arm = ChoreonoidFEM(body, beams)
+    body.rootLink.p = np.zeros(3)
+    body.rootLink.R = np.eye(3)
     motion = json.loads(Path(motion_file).read_text(encoding='utf-8'))
     tip = arm.model.link_names.index(motion['tip_link'])
-    time, q, qd, qdd = _joint_trajectory(motion, arm.joint_names, samples)
+    time, q, qd, qdd, target = _joint_trajectory(motion, body, body.link(motion['tip_link']), arm.joint_names, samples)
     result = arm.compare(time, q, qd, qdd, gravity=GRAVITY, rayleigh=rayleigh, static_initial=True)
     reference = inverse_dynamics(arm.model, q, qd, qdd, gravity=GRAVITY, method='sequential').tau
-    return TabletopRun(arm, result, body_file, time, q, tip, reference)
+    return TabletopRun(arm, result, body_file, time, q, tip, target, reference)
 
 
 def _plot(run, target):
@@ -172,7 +263,7 @@ def main():
     indices = np.asarray(run.model.beam_segments, dtype=np.intp).ravel()
     nominal = run.result.nominal_node_positions
     np.savez_compressed(args.output / 'mg996r_motion.npz', time=run.time, q=run.q, nodes=nominal[:, indices],
-                        elastic=flexible.elastic_displacement[:, indices], target=nominal[-1, run.tip],
+                        elastic=flexible.elastic_displacement[:, indices], target=run.target,
                         tip_elastic=displacement, body_file=str(run.body_file), joint_names=run.model.joint_names)
     if args.plot:
         _plot(run, args.output / 'mg996r_gravity_torque.png')

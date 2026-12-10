@@ -1,9 +1,10 @@
 {
-  "material": {
-    "name": "6061-T6",
-    "density_kg_m3": 2700.0,
-    "young_pa": 70000000000.0,
-    "poisson": 0.33
+  "materials": {
+    "aluminum_6061_t6": {
+      "density_kg_m3": 2700.0,
+      "young_pa": 70000000000.0,
+      "poisson": 0.33
+    }
   },
   "sections": {
     "square_25": {"outer_mm": 25.0, "wall_mm": 1.5},
@@ -11,10 +12,10 @@
     "square_15": {"outer_mm": 15.0, "wall_mm": 1.2}
   },
   "beams": {
-    "S4": {"section": "square_25", "end_link": "S3"},
-    "S3": {"section": "square_20", "end_link": "S2"},
-    "S2": {"section": "square_15", "end_link": "S1"},
-    "S0": {"section": "square_15", "end_link": "Gripper"}
+    "S4": {"material": "aluminum_6061_t6", "section": "square_25", "end_link": "S3"},
+    "S3": {"material": "aluminum_6061_t6", "section": "square_20", "end_link": "S2"},
+    "S2": {"material": "aluminum_6061_t6", "section": "square_15", "end_link": "S1"},
+    "S0": {"material": "aluminum_6061_t6", "section": "square_15", "end_link": "Gripper"}
   },
   "rayleigh": {"mass_per_s": 0.2, "stiffness_s": 0.0}
 }

@@ -11,7 +11,11 @@ git clone https://github.com/egotistical-penguin/prallel-inv-dynamics-fem.git pa
 python3 -B -m parallel_inverse_dynamics.examples.mg996r.run --plot
 ```
 
-`examples/mg996r/` の `.body` からリンク・関節の接続、軸、取付位置、モーターや手先の質量・慣性を取得します。部材長は取付位置から求めます。材質、断面、減衰は `fem_sections.json`、動作時間と開始・目標角度は `trajectory.json` で指定します。はりに指定したリンクでは断面から分布質量を求め、サーボなどは `.body` の剛体部品として扱います。
+`examples/mg996r/` の `.body` からリンク・関節の接続、軸、取付位置、モーターや手先の質量・慣性を取得します。部材長は取付位置から求めます。はりに指定したリンクでは材質と断面から分布質量を求め、サーボなどは `.body` の剛体部品として扱います。
+
+`fem_sections.json` の `materials` に密度・ヤング率・ポアソン比を定義し、`sections` に角パイプ寸法を定義します。各 `beams.<リンク名>` が `material` と `section` を個別に選びます。配布例は全リンクで6061-T6を使用します。
+
+`trajectory.json` で手先の目標座標 [m]、開始関節角 [rad]、移動時間 [s] を指定します。Body を使った位置逆運動学で目標関節角を求め、配布例では S4・S3・S2 を一定の関節角速度で5秒間動かします。S1・S0 は開始角を維持します。トルクの計算範囲は等速区間です。
 
 剛体・柔軟条件のトルク CSV と再生データは `examples/mg996r/results/` に出力します。`--body`、`--sections`、`--motion`、`--output` で入出力先を変更できます。
 
@@ -43,11 +47,9 @@ Choreonoid のタイムバーで姿勢を再生すると、手先のたわみが
 | `fem/flexible.py` | 固定参照配置のはり組み立てと弾性計算。 |
 | `fem/isobe_demo.py` | Body に依存しない2リンクの小さな実行例。 |
 | `examples/mg996r/MG996R_Tabletop.body` | アームの形状、関節、部品の質量・慣性。 |
-| `examples/mg996r/fem_sections.json` | はりの材質、角パイプ断面、減衰、対応するリンク名。 |
-| `examples/mg996r/trajectory.json` | 開始・目標関節角、動作時間、手先リンク名。 |
+| `examples/mg996r/fem_sections.json` | リンク別に指定する材質、角パイプ断面と減衰。 |
+| `examples/mg996r/trajectory.json` | 手先の目標座標、関節の開始角、動作時間、位置逆運動学に使う関節。 |
 | `examples/mg996r/run.py` / `view.py` | 比較計算とデータ出力 / Choreonoid での再生。 |
-| `.gitignore` | キャッシュ、仮想環境、生成結果を Git から除外。 |
-| `.agents/skills/python-docstrings-ja/SKILL.md` | Google スタイルの docstring を日本語で書くルール。 |
 
 ## 参考文献
 
