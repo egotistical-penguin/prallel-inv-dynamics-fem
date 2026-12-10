@@ -29,7 +29,7 @@ python3 -m parallel_inverse_dynamics.examples.mg996r.compare_joint_torques --plo
 
 `link_materials_and_sections.json` の `materials` に密度・ヤング率・ポアソン比を定義し、`sections` に角パイプ寸法を定義します。各 `beams.<リンク名>` が `material` と `section` を個別に選びます。配布例は全リンクで6061-T6を使用します。
 
-`cartesian_line_trajectory.json` で手先の目標座標 [m]、開始関節角 [rad]、移動時間 [s] を指定します。配布例では `target_m = [0.5886677, 2.720599, 4.0]` に `target_scale = 0.08` を掛け、`[0.047093416, 0.21764792, 0.32]` m を卓上アームの目標にします。使用する Body の実寸で指定するときは `target_scale` を省略できます。
+`cartesian_line_trajectory.json` で手先の目標座標 [m]、開始関節角 [rad]、移動時間 [s] を指定します。配布例の `target_m` は卓上アームの目標 `[0.047093416, 0.21764792, 0.32]` m です。
 
 初期姿勢の手先位置から目標までを世界座標系の直線で結び、各時刻で Body を使った位置逆運動学を解きます。配布例では手先位置を保ったまま S4 を進行方向にそろえてから、5秒間の直線運動を始めます。始終端は0.5秒ずつ加減速し、中央4秒の手先速度は一定です。S1・S0 は開始角を維持します。既定の8,001サンプルでは、時間刻みは0.625 msです。
 

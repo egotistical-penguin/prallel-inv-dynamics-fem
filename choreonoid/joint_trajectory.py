@@ -32,7 +32,6 @@ def plan_joint_trajectory(body, joint_names, settings, *, samples=4001):
         joint_names: 結果の配列で使う関節名の並び。
         settings: tip_link、duration_s、start_rad を含む設定辞書。
             直線軌道では target_m と、手先に至る回転関節の position_joints を指定する。
-            任意の target_scale (既定値 1) を目標座標の各成分に掛ける。
             関節補間では goal_rad に全関節の目標変位を指定する。
         samples: 始点と終点を含むサンプル数。
 
@@ -52,13 +51,9 @@ def plan_joint_trajectory(body, joint_names, settings, *, samples=4001):
     start = _angles(settings, 'start_rad', joint_names)
     time = np.linspace(0., duration, samples)
     if 'target_m' in settings:
-        scale = float(settings.get('target_scale', 1.))
-        if not np.isfinite(scale) or scale <= 0.:
-            raise ValueError('target_scale は正の有限値にしてください。')
-        with np.errstate(over='ignore'):
-            target = scale * np.asarray(settings['target_m'], dtype=float)
+        target = np.asarray(settings['target_m'], dtype=float)
         if target.shape != (3,) or not np.isfinite(target).all():
-            raise ValueError('縮尺を適用した target_m は世界座標系の有限な [x, y, z] にしてください。')
+            raise ValueError('target_m は世界座標系の有限な [x, y, z] にしてください。')
         q, qd, qdd = _cartesian_trajectory(body, tip, joint_names, time, start, target, settings)
         return JointTrajectory(time, q, qd, qdd, target)
 
